@@ -1,0 +1,234 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { access, readFile } from "node:fs/promises";
+import { importCatalogCSV, mergeOffers, offerIdentity } from "../js/catalog/importer.js";
+import { formatEuro, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
+import { decodeCSVBuffer, parseCSV } from "../js/catalog/csv.js";
+
+const fixture = (name) => readFile(new URL(`../fixtures/${name}`, import.meta.url), "utf8");
+
+test("CSV parser detects delimiters, BOM, quoted delimiters and escaped quotes", () => {
+  const parsed = parseCSV('\uFEFFname;description;price\r\n"Aurora; 8";"Pantalla ""demo""";1.234,56\r\n');
+  assert.equal(parsed.delimiter, ";");
+  assert.equal(parsed.rows[0].name, "Aurora; 8");
+  assert.equal(parsed.rows[0].description, 'Pantalla "demo"');
+  assert.equal(parseCSV("name|store|price\nDemo|Shop|1\n").delimiter, "|");
+  assert.equal(parseCSV("name\tstore\tprice\nDemo\tShop\t1\n").delimiter, "\t");
+});
+
+test("CSV parser rejects broken quoting and mismatched row width", () => {
+  assert.throws(() => parseCSV('name,price\n"demo,1\n'), /sin cerrar/);
+  assert.throws(() => parseCSV("name,price\na,1,extra\n"), /más columnas/);
+  assert.throws(() => parseCSV('name,price\nDemo "quote",1\n'), /comillas dentro/);
+  assert.throws(() => parseCSV("product_id,product-id\np1,p2\n"), /encabezados repetidos/);
+  assert.equal(parseCSV("name,price,\nDemo,1,\n").rows[0].price, "1");
+  assert.throws(() => parseCSV("name,price,\nDemo,1,extra\n"), /columna sin encabezado/);
+  assert.throws(() => parseCSV("name,price,\nDemo,1,,extra\n"), /más columnas/);
+});
+
+test("CSV byte decoding accepts UTF-8 and rejects invalid encoding", () => {
+  assert.equal(decodeCSVBuffer(new TextEncoder().encode("marca;modelo\nFicticia;Uno\n")), "marca;modelo\nFicticia;Uno\n");
+  assert.throws(() => decodeCSVBuffer(new Uint8Array([0xc3, 0x28])), /encoded data|encoding/i);
+});
+
+test("Awin CSV adapter normalizes its headers and keeps unknown shipping unknown", async () => {
+  const result = importCatalogCSV(await fixture("ficticio-awin.csv"));
+  assert.equal(result.source, "awin");
+  assert.equal(result.offers.length, 3);
+  assert.equal(result.offers[0].shipping, 0);
+  assert.equal(result.offers[2].shipping, null);
+  assert.equal(result.offers[2].shippingStatus, "unknown");
+  assert.equal(result.offers[2].availability, "in_stock");
+  assert.equal(result.offers[0].gtin, "4006381333931");
+});
+
+test("TradeDoubler CSV adapter recognizes semicolon and explicit free shipping", async () => {
+  const result = importCatalogCSV(await fixture("ficticio-tradedoubler.csv"));
+  assert.equal(result.source, "tradedoubler");
+  assert.equal(result.delimiter, ";");
+  assert.equal(result.offers.length, 2);
+  assert.equal(result.offers[1].shipping, 0);
+  assert.equal(result.offers[1].shippingStatus, "free");
+});
+
+test("generic CSV supports the canonical aliases and rejects invalid prices", async () => {
+  const result = importCatalogCSV(await fixture("ficticio-generico.csv"));
+  assert.equal(result.source, "generic");
+  assert.equal(result.offers.length, 2);
+  const bad = importCatalogCSV("title,store,price,shipping\nTest,Shop,abc,0\n", { defaultCurrency: "EUR" });
+  assert.equal(bad.offers.length, 0);
+  assert.match(bad.rejected[0], /precio no es un importe válido/);
+});
+
+test("URL, image and update timestamps normalize without making a network request", () => {
+  const result = importCatalogCSV("title,brand,model,store,price,shipping,image,url,updated_at\nProducto ficticio,Marca ficticia,Modelo ficticio,Comercio ficticio,10,0,https://images.example.test/p.jpg,https://shop.example.test/p,2026-04-02T10:30:00Z\n", { defaultCurrency: "EUR" });
+  assert.equal(result.offers[0].image, "https://images.example.test/p.jpg");
+  assert.equal(result.offers[0].url, "https://shop.example.test/p");
+  assert.equal(result.offers[0].updatedAt, "2026-04-02T10:30:00.000Z");
+  assert.equal(importCatalogCSV("title,store,price,url\nProducto,Comercio,10,javascript:alert(1)\n", { defaultCurrency: "EUR" }).offers[0].url, "");
+});
+
+test("money parsing handles Spanish and international grouped amounts", () => {
+  assert.equal(parseAmount("1.234,56 €"), 1234.56);
+  assert.equal(parseAmount("1,234.56 EUR"), 1234.56);
+  assert.equal(parseAmount("AED 1,234.56"), 1234.56);
+  assert.equal(parseAmount("239,90"), 239.9);
+  assert.equal(parseAmount("not a price"), null);
+  assert.equal(parseAmount("12,34,56"), null);
+  assert.equal(parseAmount("1.23.4"), null);
+  assert.equal(parseAmount(".99"), 0.99);
+  assert.equal(parseAmount("(12,50)"), -12.5);
+  assert.equal(parseAmount("12-50"), null);
+  assert.equal(parseAmount("--12"), null);
+});
+
+test("shipping never defaults to free and only explicit free values become zero", () => {
+  assert.deepEqual(normalizeShipping(""), { amount: null, status: "unknown" });
+  assert.deepEqual(normalizeShipping("gratis"), { amount: 0, status: "free" });
+  assert.deepEqual(normalizeShipping("5,50"), { amount: 5.5, status: "paid" });
+  assert.equal(offerTotal({ price: 20, shipping: null, currency: "EUR" }), null);
+  assert.equal(offerTotal({ price: 20, shipping: 0, currency: "EUR" }), 20);
+});
+
+test("totals are sorted within currency and unknown shipping stays after known totals", () => {
+  const usd = { currency: "USD", price: 10, shipping: 0, store: "USD" };
+  const eurUnknown = { currency: "EUR", price: 1, shipping: null, store: "unknown" };
+  const eurHigh = { currency: "EUR", price: 20, shipping: 3, store: "high" };
+  const eurLow = { currency: "EUR", price: 15, shipping: 1, store: "low" };
+  assert.deepEqual(sortOffersByTotal([usd, eurUnknown, eurHigh, eurLow]).map((offer) => offer.store), ["low", "high", "unknown", "USD"]);
+});
+
+test("GTIN check digit validation and strict product keys avoid merging variants", () => {
+  assert.equal(normalizeGTIN("EAN-13: 4006381333931"), "4006381333931");
+  assert.equal(normalizeGTIN("EAN 4006381333931 extra"), "");
+  assert.equal(normalizeGTIN("4006381333931"), "4006381333931");
+  assert.equal(normalizeGTIN("036000291452"), "036000291452");
+  assert.equal(normalizeGTIN("96385074"), "96385074");
+  assert.equal(normalizeGTIN("04006381333931"), "04006381333931");
+  assert.equal(normalizeGTIN("4006381333932"), "");
+  assert.notEqual(
+    productKey({ gtin: "4006381333931", brand: "North", model: "Aurora 8", variant: "128 GB negro" }),
+    productKey({ gtin: "4006381333931", brand: "North", model: "Aurora 8", variant: "256 GB blanco" }),
+  );
+  assert.notEqual(
+    productKey({ brand: "North", model: "Aurora 8", title: "Aurora 8 128 GB" }),
+    productKey({ brand: "North", model: "Aurora 8", title: "Aurora 8 256 GB" }),
+  );
+  assert.notEqual(
+    productKey({ brand: "North", model: "Aurora 8", variant: "negro | 128 GB", title: "Aurora 8" }),
+    productKey({ brand: "North", model: "Aurora 8", variant: "negro | 256 GB", title: "Aurora 8" }),
+  );
+});
+
+test("duplicate rows are detected; re-importing the same listing updates its values", () => {
+  const csv = "product_id,product_name,brand,price,shipping,store,url\np1,Demo,Brand,10,2,Shop,https://example.test/p1\np1,Demo,Brand,11,3,Shop,https://example.test/p1\n";
+  const imported = importCatalogCSV(csv, { defaultCurrency: "EUR" });
+  assert.equal(imported.offers.length, 1);
+  assert.equal(imported.duplicates, 1);
+  assert.equal(imported.offers[0].price, 11);
+  const updated = importCatalogCSV(csv.replace("11,3", "12,4"), { existing: imported.offers, defaultCurrency: "EUR" });
+  assert.equal(updated.duplicates, 2); // Una repetición dentro del archivo y una coincidencia con el catálogo existente.
+  const merged = mergeOffers(imported.offers, updated.offers);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].price, 12);
+  assert.equal(offerIdentity(merged[0]), offerIdentity(imported.offers[0]));
+});
+
+test("URL and text fallback identities stay stable across tracking changes and price updates", () => {
+  const first = importCatalogCSV("title,brand,model,store,price,shipping,url\nAurora 8,North,Aurora 8,Shop,10,2,https://example.test/a?utm_source=x&sku=1\n", { defaultCurrency: "EUR" }).offers[0];
+  const trackingChanged = importCatalogCSV("title,brand,model,store,price,shipping,url\nAurora 8,North,Aurora 8,Shop,11,3,https://example.test/a?sku=1&utm_source=y\n", { existing: [first], defaultCurrency: "EUR" });
+  assert.equal(trackingChanged.duplicates, 1);
+  assert.equal(mergeOffers([first], trackingChanged.offers).length, 1);
+  assert.equal(trackingChanged.offers[0].price, 11);
+
+  const noUrl = importCatalogCSV("title,brand,model,store,price,shipping\nAurora 8,North,Aurora 8,Shop,10,2\n", { defaultCurrency: "EUR" }).offers[0];
+  const noUrlUpdate = importCatalogCSV("title,brand,model,store,price,shipping\nAurora 8,North,Aurora 8,Shop,12,4\n", { existing: [noUrl], defaultCurrency: "EUR" });
+  assert.equal(noUrlUpdate.duplicates, 1);
+  assert.equal(mergeOffers([noUrl], noUrlUpdate.offers).length, 1);
+});
+
+test("EUR offers are accepted and every non-EUR or ambiguous-currency offer is rejected", () => {
+  const csv = "title,store,price,shipping,currency\nOferta euro,Comercio ficticio,1299.99,0,EUR\nOferta dólar,Comercio ficticio,12.50,0,USD\nOferta libra,Comercio ficticio,12.50,0,GBP\nOferta dólar ambiguo,Comercio ficticio,$12.50,0,\n";
+  const result = importCatalogCSV(csv);
+  assert.equal(result.offers.length, 1);
+  assert.equal(result.offers[0].currency, "EUR");
+  assert.equal(result.rejected.length, 3);
+  assert.ok(result.rejected.some((message) => message.includes("USD no está admitida")));
+  assert.ok(result.rejected.some((message) => message.includes("GBP no está admitida")));
+  assert.ok(result.rejected.some((message) => message.includes("moneda no se puede identificar")));
+});
+
+test("currency-free feeds are rejected by default and accepted only after explicit EUR confirmation", () => {
+  const csv = "title,store,price,shipping\nOferta,Comercio ficticio,19.99,0\n";
+  const rejected = importCatalogCSV(csv);
+  assert.equal(rejected.offers.length, 0);
+  assert.match(rejected.rejected[0], /moneda no se puede identificar/);
+  const confirmed = importCatalogCSV(csv, { defaultCurrency: "EUR" });
+  assert.equal(confirmed.offers.length, 1);
+  assert.equal(confirmed.offers[0].currency, "EUR");
+  assert.throws(() => importCatalogCSV(csv, { defaultCurrency: "USD" }), /solo admite EUR/);
+});
+
+test("EUR prices always use Spanish thousands, decimal and euro formatting", () => {
+  assert.equal(formatEuro(1299.99), "1.299,99 €");
+  assert.equal(formatEuro(1299.9), "1.299,90 €");
+  assert.equal(formatEuro(0), "0,00 €");
+});
+
+test("variant fields from separate columns are combined instead of dropping one", () => {
+  const csv = "id,name,brand,model,colour,capacity,price,store\np1,Aurora,North,Aurora 8,black,128 GB,10,Shop\np2,Aurora,North,Aurora 8,black,256 GB,11,Shop\n";
+  const result = importCatalogCSV(csv, { defaultCurrency: "EUR" });
+  assert.equal(result.offers.length, 2);
+  assert.match(result.offers[0].variant, /black/);
+  assert.match(result.offers[0].variant, /128 GB/);
+  assert.notEqual(result.offers[0].productKey, result.offers[1].productKey);
+});
+
+test("GTIN mapper prefers a valid identifier when another code column is malformed", () => {
+  const result = importCatalogCSV("title,store,price,ean,upc\nProducto ficticio,Comercio ficticio,12,1234567890123,036000291452\n", { defaultCurrency: "EUR" });
+  assert.equal(result.offers[0].gtin, "036000291452");
+});
+
+test("availability is explicit and numeric stock is normalized", () => {
+  assert.equal(normalizeAvailability(""), "unknown");
+  assert.equal(normalizeAvailability("5"), "in_stock");
+  assert.equal(normalizeAvailability("0"), "out_of_stock");
+});
+
+test("static page loads the modular app from an existing relative path", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<script type="module" src="\.\/js\/app\.js"><\/script>/);
+  assert.doesNotMatch(html, /<script[^>]+src="https?:\/\//i);
+  await access(new URL("../js/app.js", import.meta.url));
+  assert.doesNotMatch(html, /<script>(?!\s*<\/script>)/i);
+  const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /\bfetch\s*\(|XMLHttpRequest/);
+});
+
+test("interface demo retains separate variants and does not rank unknown shipping as free", async () => {
+  const elements = new Map();
+  globalThis.document = {
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { textContent: "", innerHTML: "", value: "", listeners: {}, classList: { toggle() {} }, addEventListener(name, callback) { this.listeners[name] = callback; } });
+      return elements.get(id);
+    },
+  };
+  await import("../js/app.js?ui-smoke-test");
+  elements.get("sampleBtn").onclick();
+  assert.equal(elements.get("countProducts").textContent, 2);
+  assert.equal(elements.get("countOffers").textContent, 4);
+  const html = elements.get("results").innerHTML;
+  assert.equal((html.match(/<article class="product">/g) || []).length, 2);
+  assert.ok(html.indexOf("244,89") < html.indexOf("249,90"));
+  assert.match(html, /No calculable/);
+  assert.match(html, /Desconocido/);
+  elements.get("clearBtn").onclick();
+  assert.equal(elements.get("countOffers").textContent, 0);
+  const file = { name: "monedas.csv", arrayBuffer: async () => new TextEncoder().encode("title,store,price,shipping,currency\nProducto euro,Comercio ficticio,1299.99,0,EUR\nProducto dólar,Comercio ficticio,12.50,0,USD\nProducto ambiguo,Comercio ficticio,$12.50,0,\n").buffer };
+  document.getElementById("currencyDefault").value = "EUR";
+  await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+  assert.equal(elements.get("countOffers").textContent, 1);
+  assert.match(elements.get("results").innerHTML, /1\.299,99 €/);
+  assert.doesNotMatch(elements.get("results").innerHTML, /Producto dólar|Producto ambiguo|USD/);
+  delete globalThis.document;
+});

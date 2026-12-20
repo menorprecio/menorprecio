@@ -1,34 +1,66 @@
-# MenorPrecio — prototipo local
+# MenorPrecio
 
-## Qué hace
+Comparador estático para España. La web y sus importadores funcionan en el navegador, sin servicios externos ni dependencias comerciales.
 
-- Busca productos importados por nombre, marca, modelo, EAN o texto de URL.
-- Importa catálogos CSV en el navegador; no se envían a ningún servidor.
-- Agrupa por EAN y, si falta, por marca y modelo.
-- Muestra cada oferta en una tarjeta con producto, envío, total y enlace cuando esos datos están disponibles.
-- Ordena primero los totales calculables de menor a mayor. Las ofertas con envío desconocido aparecen después, sin participar en esa clasificación.
-- Muestra métricas de productos, ofertas y tiendas.
+## Importación
 
-## Cómo probarlo
+El usuario puede cargar CSV desde **Importar catálogo CSV**. La selección de adaptador puede ser automática o explícita desde el módulo de importación:
 
-1. Abre `index.html` en un navegador moderno.
-2. Pulsa **Ver datos de demostración** para cargar ejemplos ficticios.
-3. Prueba búsquedas como `iPhone`, `Samsung` o `Galaxy`.
-4. Prueba una URL: se buscará como texto en el catálogo, pero no se consultará la tienda.
-5. Usa **Importar catálogo CSV** para cargar otro archivo.
+- `generic`: encabezados canónicos y alias habituales.
+- `awin`: campos de producto de Awin como `product_id`, `product_name`, `deep_link`, `price`, `delcost`, `image_url` e `instock`.
+- `tradedoubler`: alias como `id`, `name`, `productURL`, `imageURL`, `shippingCost`, `programName` y `modified`.
 
-## Columnas CSV
+Los feeds reales dependen del anunciante, de su selección de columnas y de su configuración de exportación. Los adaptadores cubren encabezados habituales, no garantizan la importación de todo CSV posible. Para un formato no reconocido se puede añadir un mapeo pequeño en `js/catalog/adapters.js`; conviene confirmar sus encabezados con el archivo concreto. La arquitectura ya incluye adaptadores separados y un contrato común; Awin `currency`/`delcost` y TradeDoubler `sourceProductId`/`productImage.url`/`shippingCost`/`modified` se normalizan a ese contrato. Las pruebas usan CSV de demostración ficticios con esos encabezados, no feeds reales.
 
-`ean, brand, model, title, store, price, shipping, url, updated_at`
+Los adaptadores comparten el mismo contrato canónico y están registrados mediante detección de encabezados más listas de alias en `js/catalog/adapters.js`. Añadir otra red consiste en sumar un mapa de campos y una regla de detección; el parser, las validaciones, el deduplicado y la interfaz no necesitan reescritura. Las pruebas actuales usan fixtures ficticios que cubren formas CSV documentadas para ambas redes.
 
-Una fila representa una oferta. `store`, `title` y `price` son obligatorios. `shipping` debe contener un importe numérico para que se calcule y ordene el total. Déjalo vacío si es desconocido; escribe `0` solo si el envío es gratis. Un total desconocido nunca se interpreta como precio del producto sin envío.
+MenorPrecio admite exclusivamente ofertas en **EUR (€)**. Las ofertas en USD, GBP u otra moneda, y las que tengan una moneda ambigua o contradictoria, se descartan con motivo y no aparecen en los resultados. Si el CSV no trae moneda, se rechaza por defecto: quien importa debe seleccionar **Confirmar EUR (€)** solo cuando conozca que el feed o programa está configurado en euros. Esta confirmación no permite importar una moneda extranjera declarada ni un símbolo de precio contradictorio. Awin puede usar la moneda configurada en el programa cuando el campo de moneda está vacío; TradeDoubler también puede entregar el precio en la moneda de su programa de afiliación, así que hay que verificar la configuración antes de confirmar EUR.
+
+La forma canónica de una oferta normalizada es:
+
+`source, sourceProductId, title, brand, model, gtin, variant, price, currency, shipping, shippingStatus, availability, image, store, url, updatedAt, productKey`
+
+- Los GTIN/EAN/UPC se validan con dígito de control antes de usarlos para agrupar.
+- Sin GTIN válido, la identidad usa marca, modelo y variante/título completos. Esto prioriza mantener variantes separadas frente a unir nombres parecidos.
+- El envío vacío, inválido o negativo es desconocido (`null`). Solo un 0 o un valor explícito como `gratis`/`free` produce envío gratis.
+- El total solo se calcula con precio y envío conocidos.
+- Disponibilidad ausente permanece `unknown`; no se infiere que haya stock.
+- Los precios se formatean con convención española y dos decimales, por ejemplo `1.299,99 €`.
+- Un símbolo `$` o `¥` sin código inequívoco se rechaza; una moneda declarada que contradiga el precio o el envío también se rechaza.
+- Se detectan filas repetidas por red, tienda e ID de producto, por URL o por clave de oferta. Al reimportar un ID estable se sustituye su valor anterior, de modo que la importación es idempotente y admite actualizaciones.
+- Filas inválidas se omiten con el número y motivo para poder revisar el catálogo.
+
+## Estructura
+
+- `js/catalog/csv.js`: lectura CSV UTF-8 estricta con BOM, comillas escapadas y delimitadores coma, punto y coma, tabulador o barra vertical.
+- `js/catalog/normalize.js`: importes, GTIN, moneda, envío, disponibilidad, URL, fecha e identidad de producto.
+- `js/catalog/adapters.js`: detección de red y mapeo de encabezados a campos canónicos.
+- `js/catalog/importer.js`: validación, deduplicación e importación idempotente.
+- `js/app.js`: conexión con la interfaz existente.
+- `fixtures/`: CSV de prueba identificados como ficticios.
+- `test/`: pruebas automáticas del parser, adaptadores, normalización e identidad.
+
+## Pruebas
+
+Requiere Node.js con soporte para ES modules y el test runner integrado; no se instalan paquetes.
+
+```sh
+node --test
+```
+
+Todos los nombres de productos, tiendas y precios de `catalogo-ejemplo.csv` y `fixtures/` son ficticios. El dígito de control de los GTIN de prueba es válido para probar el validador, pero no representan productos comerciales. Para ver la web local, sírvela por HTTP (los módulos ES del navegador no suelen cargarse desde `file://`), por ejemplo con `python -m http.server 8000`, y abre `http://localhost:8000`.
+
+## Hosting y actualizaciones
+
+GitHub Pages sirve los módulos JavaScript estáticos directamente. La importación manual no necesita backend, CORS ni credenciales y los CSV se procesan en el navegador. La página no descarga feeds desde Awin o TradeDoubler, no consulta tiendas y no expone claves.
+
+Para futuras actualizaciones automáticas, la alternativa gratuita viable es una tarea programada de **GitHub Actions** que descargue feeds autorizados en un runner estándar, ejecute estos mismos adaptadores y genere un JSON estático para Pages. Los tokens o URLs privadas irían en **Actions secrets**, nunca en los archivos publicados. GitHub documenta uso gratuito de runners estándar para repositorios públicos: [billing de GitHub Actions](https://docs.github.com/en/actions/concepts/billing-and-usage). Antes de activarla habrá que concretar feeds autorizados, frecuencia y tratamiento de errores; esta fase no configura ese flujo ni almacena credenciales.
+
+La generación del catálogo debe filtrar filas privadas, limitar los campos publicados y evitar commits si el feed no cambió. Pages publicaría el JSON resultante; no ofrece un proceso backend persistente. Referencias de formato: [campos y formatos CSV de Awin](https://help.awin.com/developers/docs/hosting-feeds) y [CSV y campos de productos de TradeDoubler](https://dev.tradedoubler.com/products/advertiser/).
 
 ## Límites
 
-- No consulta tiendas ni APIs y no extrae información de URLs.
-- Los datos de demostración son ficticios, incluidos los nombres de tienda.
-- No hay backend, usuarios, alertas, historial persistente ni afiliación.
-- La agrupación sin EAN es provisional y puede mezclar variantes.
-- No está publicado en Internet.
-
-El prototipo funciona localmente y no requiere servicios de pago ni dependencias externas.
+- Los encabezados de feeds pueden variar por comerciante y selección de columnas; los adaptadores son extensibles y deben validarse contra feeds autorizados concretos.
+- La importación desde URL de producto no hace scraping.
+- El navegador no guarda el catálogo entre sesiones.
+- Con datos incompletos, las ofertas sin precio total conocido se muestran sin participar en la ordenación por total.

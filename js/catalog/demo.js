@@ -1,0 +1,6 @@
+export const DEMO_ROWS = Object.freeze([
+  { ean: "4006381333931", brand: "Marca ficticia Norte", model: "Aurora 8 128 GB", variant: "negro", title: "Teléfono de demostración Aurora 8 128 GB negro", store: "Comercio ficticio A", price: "249.90", shipping: "0", availability: "in stock", image: "", url: "", updated_at: "2026-01-15", currency: "EUR" },
+  { ean: "4006381333931", brand: "Marca ficticia Norte", model: "Aurora 8 128 GB", variant: "negro", title: "Teléfono de demostración Aurora 8 128 GB negro", store: "Comercio ficticio B", price: "239,90", shipping: "4,99", availability: "available", image: "", url: "", updated_at: "2026-01-15", currency: "EUR" },
+  { ean: "4006381333931", brand: "Marca ficticia Norte", model: "Aurora 8 128 GB", variant: "negro", title: "Teléfono de demostración Aurora 8 128 GB negro", store: "Comercio ficticio C", price: "229.90", shipping: "", availability: "", image: "", url: "", updated_at: "2026-01-15", currency: "EUR" },
+  { ean: "96385074", brand: "Marca ficticia Norte", model: "Aurora 8 256 GB", variant: "blanco", title: "Teléfono de demostración Aurora 8 256 GB blanco", store: "Comercio ficticio A", price: "279.90", shipping: "gratis", availability: "out of stock", image: "", url: "", updated_at: "2026-01-15", currency: "EUR" },
+]);

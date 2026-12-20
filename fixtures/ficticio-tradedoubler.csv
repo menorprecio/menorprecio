@@ -1,0 +1,3 @@
+id;name;brand;model;ean;price;shippingCost;availability;imageURL;programName;productURL;currency;modified;colour
+demo-td-001;Teléfono Aurora 8 128 GB negro;Marca ficticia Norte;Aurora 8 128 GB;4006381333931;249.90;0;in stock;;Comercio ficticio D;;EUR;2026-01-15;negro
+demo-td-002;Teléfono Aurora 8 128 GB negro;Marca ficticia Norte;Aurora 8 128 GB;4006381333931;239,90;gratis;available;;Comercio ficticio E;;EUR;2026-01-15;negro

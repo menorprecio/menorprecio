@@ -1,0 +1,69 @@
+import { normalizeGTIN, normalizeHeader } from "./normalize.js";
+
+const COMMON = {
+  productId: ["productid", "sourceproductid", "id", "sku", "itemid", "merchantproductid", "productcode"],
+  title: ["title", "name", "productname", "merchantproductname", "producttitle"],
+  brand: ["brand", "manufacturer", "brandname"],
+  model: ["model", "modelno", "modelnumber", "mpn", "manufacturerpartnumber"],
+  gtin: ["gtin", "ean", "eangtIN", "upc", "isbn", "barcode"],
+  price: ["price", "searchprice", "saleprice", "currentprice", "productprice"],
+  shipping: ["shipping", "shippingcost", "shippingcosteur", "delcost", "deliverycost", "deliverycharge", "shippingprice"],
+  availability: ["availability", "instock", "stockstatus", "stock", "quantity", "stockquantity"],
+  image: ["image", "imageurl", "image_url", "imgurl", "merchantimageurl", "largeimage", "productimage", "productimageurl"],
+  store: ["store", "merchant", "merchantname", "advertiser", "advertisername", "programname", "shop", "shopname"],
+  url: ["url", "producturl", "deep_link", "deeplink", "purl", "link", "awdeeplink"],
+  updatedAt: ["updatedat", "lastupdated", "modified", "modifiedat", "lastmodified", "updated"],
+  currency: ["currency", "currencycode", "pricecurrency"],
+  variant: ["variant", "colour", "color", "size", "capacity", "storage", "variation"],
+};
+
+const AWIN = {
+  productId: ["productid"], title: ["productname"], gtin: ["ean", "upc"], price: ["price"], shipping: ["delcost"],
+  image: ["imageurl", "largeimage"], store: ["merchantname", "advertisername"], url: ["deeplink"],
+};
+const TRADEDOUBLER = {
+  productId: ["productid", "id", "sku"], title: ["name"], gtin: ["ean", "upc", "identifiers"], price: ["price"],
+  shipping: ["shippingcost"], image: ["imageurl", "productimage"], store: ["programname", "merchantname", "advertisername"],
+  url: ["producturl", "deeplink"], updatedAt: ["modified", "lastupdated"],
+};
+
+export function detectSource(headers, requested = "auto") {
+  if (requested && requested !== "auto") return requested;
+  const names = new Set(headers.map(normalizeHeader));
+  if (names.has("deeplink") && names.has("productname") && names.has("productid")) return "awin";
+  if ((names.has("producturl") && names.has("imageurl")) || names.has("programname") || names.has("shippingcost")) return "tradedoubler";
+  return "generic";
+}
+
+function fieldCandidates(row, canonical, source) {
+  const aliases = [...(source === "awin" ? AWIN[canonical] ?? [] : []), ...(source === "tradedoubler" ? TRADEDOUBLER[canonical] ?? [] : []), ...COMMON[canonical]];
+  const indexed = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), value]));
+  return aliases.map((alias) => indexed.get(normalizeHeader(alias))).filter((value) => String(value ?? "").trim() !== "");
+}
+
+function fieldValue(row, canonical, source) {
+  return fieldCandidates(row, canonical, source)[0] ?? "";
+}
+
+function variantValue(row) {
+  const aliases = [...(AWIN.variant ?? []), ...(TRADEDOUBLER.variant ?? []), ...COMMON.variant].map(normalizeHeader);
+  const indexed = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), value]));
+  return [...new Set(aliases.map((alias) => String(indexed.get(alias) ?? "").trim()).filter(Boolean))].join(" | ");
+}
+
+export function mapCatalogRow(row, source) {
+  const gtinCandidates = fieldCandidates(row, "gtin", source);
+  const rawGtin = gtinCandidates.find((value) => normalizeGTIN(value)) ?? gtinCandidates[0] ?? "";
+  const brand = fieldValue(row, "brand", source);
+  const model = fieldValue(row, "model", source);
+  const title = fieldValue(row, "title", source);
+  const variant = variantValue(row);
+  return {
+    source,
+    sourceProductId: fieldValue(row, "productId", source),
+    title: String(title).trim(), brand: String(brand).trim(), model: String(model).trim(), gtin: String(rawGtin).trim(),
+    variant: String(variant).trim(), price: fieldValue(row, "price", source), shipping: fieldValue(row, "shipping", source),
+    availability: fieldValue(row, "availability", source), image: fieldValue(row, "image", source), store: fieldValue(row, "store", source),
+    url: fieldValue(row, "url", source), updatedAt: fieldValue(row, "updatedAt", source), currency: fieldValue(row, "currency", source),
+  };
+}
