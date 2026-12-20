@@ -1,20 +1,117 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff"><title>MenorPrecio — Inteligencia de compra</title>
-<style>
-:root{--ink:#17191f;--muted:#70747e;--red:#e5343e;--yellow:#ffd84d;--line:#e7e8eb;--soft:#f7f8fa;--green:#087a55;--shadow:0 12px 32px #2023310c}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#fff;font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}.wrap{width:min(1120px,100% - 40px);margin:auto}header{position:sticky;top:0;z-index:3;background:#ffffffed;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:950;letter-spacing:-1.3px;font-size:23px}.brand em{font-style:normal;color:var(--red)}.live{display:flex;align-items:center;gap:8px;color:#666b75;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 4px #ffd84d33}main{padding:42px 0 70px}.hero{position:relative;overflow:hidden;padding:40px 42px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(115deg,#fff 48%,#fffdf4)}.hero:after{content:"";position:absolute;right:-46px;top:-80px;width:340px;height:340px;border:1px solid #ffd84d66;border-radius:50%;box-shadow:0 0 0 38px #ffd84d0e,0 0 0 78px #e5343e08;pointer-events:none}.eyebrow{font-size:10px;font-weight:900;letter-spacing:.17em;text-transform:uppercase;color:var(--red)}h1{font-size:clamp(38px,6vw,65px);line-height:.98;letter-spacing:-.055em;max-width:740px;margin:15px 0}.highlight{position:relative;z-index:1}.highlight:after{content:"";position:absolute;z-index:-1;bottom:2px;left:-3px;right:-3px;height:14px;background:var(--yellow);opacity:.7}.hero p{max-width:610px;color:var(--muted);margin:18px 0 0}.searchbox{position:relative;z-index:1;display:flex;gap:9px;margin-top:27px;padding:7px;border:1px solid #dedfe3;border-radius:15px;background:#fff;box-shadow:var(--shadow);max-width:800px}.searchbox input{flex:1;min-width:0;border:0;outline:0;padding:10px 12px}.searchbox:focus-within{border-color:#e5343e88;box-shadow:0 0 0 4px #e5343e12}.primary,.secondary,.filebtn{border:0;border-radius:10px;padding:12px 16px;font-weight:800}.primary{background:var(--red);color:white}.primary:hover{background:#c92731}.secondary{background:#f0f1f3;color:#30333a}.tools{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}.filebtn{display:inline-flex;align-items:center;gap:7px;background:#20232b;color:#fff;cursor:pointer}.filebtn input{display:none}.status{min-height:20px;margin-top:8px;font-size:12px;color:var(--green)}.status.error{color:#bd3038}.notice{font-size:12px;color:#747984;line-height:1.55}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}.stat{padding:16px 18px;border:1px solid var(--line);border-radius:15px;background:white}.stat b{display:block;font-size:25px;letter-spacing:-1px}.stat small{color:var(--muted);font-size:11px}.section{margin-top:22px;padding:22px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.section h2{margin:0;font-size:19px;letter-spacing:-.03em}.hint{font-size:11px;color:var(--muted)}.results{display:grid;gap:12px;margin-top:17px}.product{padding:17px;border:1px solid var(--line);border-radius:16px}.producthead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.product h3{margin:0;font-size:16px}.productmeta{font-size:11px;color:var(--muted);margin-top:4px}.counttag{white-space:nowrap;border-radius:99px;background:#f4f4f5;padding:5px 9px;font-size:10px;color:#626771;font-weight:800}.offers{display:grid;gap:9px;margin-top:14px}.offer{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(90px,.7fr)) auto;gap:12px;align-items:center;padding:13px;border:1px solid #eceef1;border-radius:12px;background:#fff}.offer.best{border-color:#b9dfd0;background:#f8fffb}.store{font-weight:850;font-size:13px}.cell-label{display:block;color:#888d96;font-size:9px;letter-spacing:.08em;text-transform:uppercase}.cell-value{font-size:13px;font-weight:700}.total{font-weight:900;font-size:16px;letter-spacing:-.04em}.unknown{color:#777d87;font-size:12px;font-weight:650}.badge{display:inline-block;margin-top:5px;padding:3px 7px;border-radius:6px;color:var(--green);background:#e8f7f0;font-size:9px;font-weight:900}.buy{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:white;border-radius:8px;padding:9px 11px;font-size:11px;font-weight:800;white-space:nowrap}.buy.disabled{background:#f0f1f3;color:#999;pointer-events:none}.empty{padding:32px;text-align:center;color:var(--muted);background:#fafbfc;border-radius:13px;font-size:13px}.format{margin-top:22px}.format code{font-size:11px;color:#5d626c;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding:22px 0;color:#858a93;font-size:11px}
-@media(max-width:700px){.wrap{width:min(100% - 28px,1120px)}.nav{height:62px}.hero{padding:27px 20px;border-radius:19px}.hero:after{opacity:.55;right:-190px}.searchbox{flex-direction:column;padding:6px}.searchbox input{padding:12px}.searchbox button{width:100%}.stats{gap:7px}.stat{padding:12px 10px}.stat b{font-size:20px}.stat small{font-size:10px}.section{padding:15px}.offer{grid-template-columns:1fr 1fr;gap:10px}.offer .seller{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.offer .buy{grid-column:1/-1}.producthead{align-items:flex-start}.live{font-size:9px}}
-@media(prefers-reduced-motion:no-preference){.primary,.buy,.secondary{transition:transform .16s,background .16s}.primary:hover,.buy:hover,.secondary:hover{transform:translateY(-1px)}}
-</style><style>
-.product-title{display:flex;align-items:center;gap:12px}.product-thumb{width:44px;height:44px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}.availability{font-size:10px;color:#6b7079;margin-top:3px}.availability.available{color:var(--green)}.availability.unavailable{color:#bd3038}.currency-group{grid-column:1/-1;padding:6px 9px;border-radius:7px;background:#f7f8fa;color:#777d87;font-size:10px;font-weight:800;letter-spacing:.04em}.currency-choice{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#5e626a;font-size:11px;font-weight:750}.currency-choice select{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;outline:0}
-</style></head>
-<body><header><div class="wrap nav"><div class="brand">Menor<em>Precio</em></div><div class="live"><i class="dot"></i>Radar de precios · local</div></div></header>
-<main class="wrap"><section class="hero"><div class="eyebrow">Compra con otra perspectiva</div><h1>El precio correcto,<br><span class="highlight">a primera vista.</span></h1><p>Compara ofertas importadas con transparencia. Busca un producto o pega una URL: esta versión local no consulta tiendas automáticamente.</p><div class="searchbox"><input id="q" placeholder="Producto, marca, EAN o URL de tienda…" autocomplete="off" aria-label="Buscar producto o pegar URL"><button class="primary" id="searchBtn">Analizar búsqueda ↗</button></div><div class="tools"><label class="filebtn">＋ Importar catálogo CSV<input id="csv" type="file" accept=".csv,text/csv"></label><label class="currency-choice">Moneda si el feed no la indica<select id="currencyDefault" aria-label="Moneda predeterminada del catálogo"><option value="">Desconocida · rechazar</option><option value="EUR">Confirmar EUR (€)</option></select></label><button class="secondary" id="sampleBtn">Ver datos de demostración</button><button class="secondary" id="clearBtn">Vaciar catálogo</button></div><div class="status" id="status" aria-live="polite"></div></section>
-<div class="stats"><div class="stat"><b id="countProducts">0</b><small>Productos identificados</small></div><div class="stat"><b id="countOffers">0</b><small>Ofertas importadas</small></div><div class="stat"><b id="countStores">0</b><small>Tiendas en el catálogo</small></div></div>
-<section class="section"><div class="sectionhead"><h2>Comparativa de ofertas</h2><span class="hint" id="resultCount">0 productos</span></div><div class="results" id="results"><div class="empty">Carga datos de demostración o importa un CSV para empezar.</div></div></section>
-<section class="section format"><div class="sectionhead"><h2>Importación abierta</h2><span class="counttag">EUR (€) · CSV LOCAL</span></div><p class="hint">Una fila por oferta. Importamos CSV genérico y reconocemos encabezados frecuentes de Awin y TradeDoubler. Solo se aceptan ofertas en EUR. Los precios se muestran con formato español y dos decimales.</p><p class="notice">Deja el envío vacío si es desconocido; escribe <code>0</code> solo si es gratis. La importación se procesa en este navegador. Los feeds protegidos y las actualizaciones automáticas no se descargan desde la web pública.</p></section></main>
-<footer><div class="wrap">MenorPrecio · Comparación transparente · Prototipo local sin servicios externos</div></footer>
-<script type="module" src="./js/app.js"></script>
-</body></html>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="MenorPrecio: una nueva forma de comparar precios con claridad, costes de envío y criterios transparentes. Catálogo en incorporación progresiva.">
+  <title>MenorPrecio — Comparar con claridad</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="wordmark" href="./" aria-label="MenorPrecio, inicio">Menor<span>Precio</span></a>
+      <div class="nav-right">
+        <nav class="main-nav" aria-label="Navegación principal">
+          <a href="#como-funciona">Cómo funciona</a>
+          <a href="#categorias">Categorías</a>
+          <a href="./colabora.html">Para tiendas</a>
+        </nav>
+        <a class="nav-cta" href="#comparador">Explorar comparador <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="hero container">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-pip"></span> Inteligencia de compra, con contexto</p>
+        <h1>Compara el coste real.<br><span class="marker">Decide con claridad.</span></h1>
+        <p class="hero-lede">MenorPrecio está construyendo una forma más transparente de comparar ofertas: producto, variante y envío en una misma lectura.</p>
+        <p class="hero-note">El catálogo de tiendas se incorpora progresivamente. Los resultados dependen de los datos disponibles y de su fecha de actualización.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#comparador">Ir al comparador <span aria-hidden="true">↓</span></a>
+          <a class="button button-quiet" href="./colabora.html">Conoce la propuesta para tiendas <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-proof"><span class="proof-mark">EUR</span><span>Solo euros</span><span class="proof-divider"></span><span class="proof-mark">≠</span><span>Sin posiciones pagadas</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-outer"></div><div class="orbit orbit-middle"></div><div class="orbit orbit-inner"></div>
+        <div class="orbit-core"><span class="core-spark">✳</span><span>MENOR<br>PRECIO</span></div>
+        <span class="orbit-node node-red"></span><span class="orbit-node node-yellow"></span><span class="orbit-node node-dark"></span>
+        <div class="art-caption"><span class="art-line"></span><span>El dato completo<br>cambia la decisión.</span></div>
+      </div>
+    </section>
+
+    <section class="value-section section-space" aria-labelledby="valor-title">
+      <div class="container">
+        <div class="section-intro">
+          <p class="eyebrow">Una comparación que explica</p>
+          <h2 id="valor-title">El precio importa.<br><span class="muted-heading">El contexto también.</span></h2>
+          <p>Queremos que cada diferencia se entienda: qué producto es, cuánto cuesta enviarlo y cuándo se actualizó el dato.</p>
+        </div>
+        <div class="value-grid">
+          <article class="value-card"><span class="card-index">01</span><div class="mini-icon icon-lines" aria-hidden="true"><i></i><i></i><i></i></div><h3>Comparación transparente</h3><p>Producto, envío y total conocido se muestran por separado para que la comparación sea fácil de revisar.</p></article>
+          <article class="value-card"><span class="card-index">02</span><div class="mini-icon icon-target" aria-hidden="true"><i></i></div><h3>Producto y variante</h3><p>La identificación de modelo y variante ayuda a evitar comparaciones entre artículos distintos.</p></article>
+          <article class="value-card"><span class="card-index">03</span><div class="mini-icon icon-equal" aria-hidden="true">=</div><h3>Orden independiente</h3><p>La posición se ordena por el total conocido. Ninguna tienda puede pagar para subir puestos.</p></article>
+          <article class="value-card value-card-accent"><span class="card-index">04</span><div class="mini-icon icon-clock" aria-hidden="true">↻</div><h3>Actualización a la vista</h3><p>Cada oferta debe mostrar su fecha de actualización cuando el catálogo proporciona ese dato.</p></article>
+        </div>
+        <p class="honesty-line"><span class="honesty-dot"></span> Objetivo: ayudar a encontrar la mejor oferta disponible entre los datos incorporados. No afirmamos cubrir todas las tiendas ni todos los precios del mercado.</p>
+      </div>
+    </section>
+
+    <section class="compare-band" aria-label="Criterio de comparación">
+      <div class="container compare-band-inner"><div><p class="eyebrow">Una regla sencilla</p><h2>Sin letra pequeña en el total.</h2></div><p>Cuando el coste de envío es desconocido, el total también lo es. Esa oferta no se presenta como la más barata.</p><span class="sum-equation"><b>Producto</b><i>+</i><b>Envío</b><i>=</i><b class="sum-total">Total</b></span></div>
+    </section>
+
+    <section class="how-section section-space" id="como-funciona">
+      <div class="container">
+        <div class="section-heading-row"><div><p class="eyebrow">De la búsqueda a la decisión</p><h2>Cómo funciona</h2></div><p class="section-side-note">La consulta automática de tiendas aún no está activa. Hoy el comparador trabaja con catálogos importados.</p></div>
+        <ol class="steps-grid">
+          <li><span class="step-number">01</span><h3>Busca</h3><p>Escribe un nombre o pega una URL. La URL se busca como texto dentro del catálogo; no se extrae información de la tienda.</p></li>
+          <li><span class="step-number">02</span><h3>Identifica</h3><p>El catálogo aporta nombre, marca, modelo y, si está disponible, GTIN y variante.</p></li>
+          <li><span class="step-number">03</span><h3>Compara</h3><p>Se suma el envío cuando se conoce. Un coste desconocido nunca se interpreta como cero.</p></li>
+          <li><span class="step-number">04</span><h3>Revisa</h3><p>Consulta la tienda y la fecha indicada por el catálogo antes de continuar con la compra.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="category-section section-space" id="categorias">
+      <div class="container">
+        <div class="section-heading-row"><div><p class="eyebrow">Horizonte de catálogo</p><h2>Categorías previstas</h2></div><span class="outline-tag">EN INCORPORACIÓN PROGRESIVA</span></div>
+        <div class="category-grid">
+          <div class="category-card"><span>01</span><h3>Tecnología</h3><p>Universo digital</p><i aria-hidden="true">⌁</i></div>
+          <div class="category-card"><span>02</span><h3>Informática</h3><p>Equipos y periféricos</p><i aria-hidden="true">▤</i></div>
+          <div class="category-card"><span>03</span><h3>Telefonía</h3><p>Dispositivos conectados</p><i aria-hidden="true">▯</i></div>
+          <div class="category-card"><span>04</span><h3>Hogar</h3><p>Soluciones cotidianas</p><i aria-hidden="true">⌂</i></div>
+          <div class="category-card"><span>05</span><h3>Electrónica</h3><p>Imagen, sonido y más</p><i aria-hidden="true">◉</i></div>
+          <div class="category-card category-more"><span>06</span><h3>Y otras</h3><p>Según disponibilidad</p><i aria-hidden="true">＋</i></div>
+        </div>
+        <p class="category-footnote">Son áreas previstas, no un inventario de productos disponible actualmente.</p>
+      </div>
+    </section>
+
+    <section class="comparison-section section-space" id="comparador">
+      <div class="container">
+        <div class="section-heading-row compare-title-row"><div><p class="eyebrow">Consulta el catálogo</p><h2>Comparador de precios</h2><p class="section-description">La cobertura está creciendo. Puedes buscar en los datos importados aquí o cargar tu propio CSV; la importación se procesa en este navegador.</p></div><div class="coverage-chip"><span class="status-pip"></span> Catálogo en incorporación</div></div>
+        <section class="search-panel" aria-label="Buscar e importar catálogo">
+          <label class="search-label" for="q">¿Qué estás buscando?</label>
+          <div class="searchbox"><input id="q" placeholder="Producto, marca, EAN o URL…" autocomplete="off" aria-label="Buscar producto o pegar URL"><button class="primary" id="searchBtn">Buscar <span aria-hidden="true">↗</span></button></div>
+          <p class="search-hint">Puedes escribir una búsqueda o pegar la URL de un producto. La URL no se consulta ni se analiza automáticamente.</p>
+          <div class="tools"><label class="filebtn">＋ Importar catálogo CSV<input id="csv" type="file" accept=".csv,text/csv"></label><label class="currency-choice">Moneda si el feed no la indica<select id="currencyDefault" aria-label="Moneda predeterminada del catálogo"><option value="">Desconocida · rechazar</option><option value="EUR">Confirmar EUR (€)</option></select></label><button class="secondary" id="sampleBtn">Ver demo ficticia</button><button class="secondary" id="clearBtn">Vaciar catálogo</button></div>
+          <div class="status" id="status" aria-live="polite"></div>
+        </section>
+        <div class="stats" aria-label="Resumen del catálogo"><div class="stat"><b id="countProducts">0</b><small>Productos identificados</small></div><div class="stat"><b id="countOffers">0</b><small>Ofertas importadas</small></div><div class="stat"><b id="countStores">0</b><small>Tiendas en el catálogo</small></div></div>
+        <section class="results-section" aria-labelledby="results-title"><div class="section-heading-row"><div><p class="eyebrow">Datos comparables</p><h2 id="results-title">Ofertas del catálogo</h2></div><span class="hint" id="resultCount">0 productos</span></div><div class="results" id="results"><div class="empty">Todavía no hay ofertas importadas. Consulta la demo ficticia o carga un catálogo CSV.</div></div></section>
+        <div class="catalog-disclosure"><span class="disclosure-mark">i</span><p><strong>Transparencia sobre los datos.</strong> La demo contiene únicamente ejemplos ficticios. El catálogo real se incorporará progresivamente; cada oferta mostrará su fecha de actualización cuando se facilite.</p></div>
+      </div>
+    </section>
+
+    <section class="partner-cta"><div class="container partner-cta-inner"><div><p class="eyebrow">Para comercios</p><h2>Una comparación clara<br>empieza con datos claros.</h2><p>Buscamos incorporar tiendas españolas a una experiencia de compra más transparente.</p></div><a class="button button-dark" href="./colabora.html">Colabora con MenorPrecio <span aria-hidden="true">↗</span></a></div></section>
+  </main>
+  <footer class="site-footer"><div class="container footer-top"><a class="wordmark" href="./">Menor<span>Precio</span></a><p>Compara con contexto. Decide con claridad.</p><a class="footer-partner" href="./colabora.html">Colabora con MenorPrecio ↗</a></div><div class="container footer-bottom"><span>© MenorPrecio · Proyecto en desarrollo</span><nav aria-label="Información legal"><a href="./legal/aviso-legal.html">Aviso Legal</a><a href="./legal/privacidad.html">Privacidad</a><a href="./legal/cookies.html">Cookies</a><a href="./legal/condiciones.html">Condiciones de Uso</a></nav></div></footer>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

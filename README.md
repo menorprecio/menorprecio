@@ -2,6 +2,8 @@
 
 Comparador estático para España. La web y sus importadores funcionan en el navegador, sin servicios externos ni dependencias comerciales.
 
+La portada presenta el comparador, su propuesta, las categorías previstas y la fase progresiva de incorporación de catálogos. La búsqueda y el importador CSV conservan su funcionamiento actual; pegar una URL sirve para buscar coincidencias en el catálogo, no para consultar una tienda ni extraer su precio.
+
 ## Importación
 
 El usuario puede cargar CSV desde **Importar catálogo CSV**. La selección de adaptador puede ser automática o explícita desde el módulo de importación:
@@ -64,3 +66,10 @@ La generación del catálogo debe filtrar filas privadas, limitar los campos pub
 - La importación desde URL de producto no hace scraping.
 - El navegador no guarda el catálogo entre sesiones.
 - Con datos incompletos, las ofertas sin precio total conocido se muestran sin participar en la ordenación por total.
+
+## Presentación a tiendas e información legal
+
+- `colabora.html` presenta la propuesta para tiendas españolas. No afirma que haya comercios colaboradores ni publica logotipos o datos de contacto inventados.
+- `legal/aviso-legal.html`, `legal/privacidad.html`, `legal/cookies.html` y `legal/condiciones.html` son estructuras editoriales con marcadores pendientes. **No son textos legales definitivos ni una declaración de cumplimiento.** Hay que completar los datos reales del titular y revisar el contenido antes de presentarlo como versión final.
+- La aplicación no usa en su código cookies, `localStorage`, `sessionStorage`, analítica, iframes ni scripts externos. Si se importan imágenes remotas, el navegador puede solicitarlas a sus dominios; GitHub Pages y cualquier integración futura deben auditarse por separado.
+- La interfaz usa tipografías del sistema y recursos locales; no necesita servicios de pago ni dependencias de terceros.

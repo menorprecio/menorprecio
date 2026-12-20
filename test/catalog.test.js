@@ -205,6 +205,72 @@ test("static page loads the modular app from an existing relative path", async (
   assert.doesNotMatch(app, /\bfetch\s*\(|XMLHttpRequest/);
 });
 
+test("professional pages exist, keep static relative links, and clearly label pending legal details", async () => {
+  const paths = ["index.html", "colabora.html", "legal/aviso-legal.html", "legal/privacidad.html", "legal/cookies.html", "legal/condiciones.html", "styles.css"];
+  for (const path of paths) await access(new URL(`../${path}`, import.meta.url));
+  const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(home, /id="q"/);
+  assert.match(home, /id="csv"/);
+  assert.match(home, /id="currencyDefault"/);
+  assert.match(home, /Solo euros/);
+  assert.match(home, /Sin posiciones pagadas/);
+  assert.match(home, /Categorías previstas/);
+  assert.match(home, /oferta disponible entre los datos incorporados/);
+  assert.match(styles, /max-width:\s*680px/);
+  assert.match(styles, /max-width:\s*390px/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+  assert.doesNotMatch(styles, /@import\s+url\(/i);
+  for (const path of paths.filter((item) => item.endsWith(".html"))) {
+    const pageUrl = new URL(`../${path}`, import.meta.url);
+    const page = await readFile(pageUrl, "utf8");
+    for (const [, href] of page.matchAll(/href="([^"#]+)(?:#[^"]*)?"/g)) {
+      if (/^(?:https?:|mailto:)/i.test(href) || !/\.(?:html|css)$/i.test(href)) continue;
+      await access(new URL(href, pageUrl));
+    }
+  }
+  for (const path of paths.filter((item) => item.startsWith("legal/"))) {
+    const page = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
+    assert.match(page, /Borrador incompleto|Revisión pendiente/);
+    assert.match(page, /PENDIENTE DE COMPLETAR|PENDIENTE DE REVISIÓN/);
+    assert.doesNotMatch(page, /cumple legalmente|cumplimiento legal garantizado/i);
+    assert.doesNotMatch(page, /src="https?:\/\//i);
+  }
+});
+
+test("relative pages and assets resolve inside the GitHub Pages /menorprecio/ base path", async () => {
+  const pages = ["index.html", "colabora.html", "legal/aviso-legal.html", "legal/privacidad.html", "legal/cookies.html", "legal/condiciones.html"];
+  const base = new URL("https://pages.example/menorprecio/");
+  for (const path of pages) {
+    const pageUrl = new URL(path, base);
+    const html = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
+    const localRefs = [...html.matchAll(/(?:href|src)="([^"#]+)(#[^"]*)?"/g)];
+    for (const [, reference, hash = ""] of localRefs) {
+      if (/^(?:https?:|mailto:)/i.test(reference)) continue;
+      const resolved = new URL(reference + hash, pageUrl);
+      assert.ok(resolved.pathname.startsWith("/menorprecio/"), `${path} escapes the Pages base path via ${reference}`);
+      const relativePath = resolved.pathname.slice("/menorprecio/".length) || "index.html";
+      if (/\.(?:html|css|js)$/i.test(relativePath)) await access(new URL(`../${relativePath}`, import.meta.url));
+      if (resolved.hash) {
+        const targetPath = /\.(?:html)$/i.test(relativePath) ? relativePath : "index.html";
+        const target = await readFile(new URL(`../${targetPath}`, import.meta.url), "utf8");
+        assert.ok(target.includes(`id="${decodeURIComponent(resolved.hash.slice(1))}"`), `missing target ${resolved.hash} from ${path}`);
+      }
+    }
+  }
+});
+
+test("cookie and privacy pages accurately note no app storage and remote image requests", async () => {
+  const cookies = await readFile(new URL("../legal/cookies.html", import.meta.url), "utf8");
+  const privacy = await readFile(new URL("../legal/privacidad.html", import.meta.url), "utf8");
+  assert.match(cookies, /no llama a las API de cookies/);
+  assert.match(cookies, /utiliza <code>localStorage<\/code>/);
+  assert.match(cookies, /imagen remota/);
+  assert.match(cookies, /GitHub Pages/);
+  assert.match(privacy, /El buscador y la importación CSV se ejecutan en el navegador/);
+  assert.match(privacy, /el navegador puede solicitar esas imágenes/i);
+});
+
 test("interface demo retains separate variants and does not rank unknown shipping as free", async () => {
   const elements = new Map();
   globalThis.document = {
