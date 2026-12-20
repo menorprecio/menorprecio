@@ -1,94 +1,54 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MenorPrecio — Comparador MVP</title>
+<meta name="theme-color" content="#ffffff"><title>MenorPrecio — Inteligencia de compra</title>
 <style>
-:root{--red:#e9363e;--ink:#17191f;--muted:#6d7480;--line:#e8eaf0;--bg:#fff;--soft:#fff3f1;--green:#12845b}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff}
-header{border-bottom:1px solid var(--line);position:sticky;top:0;background:#ffffffed;backdrop-filter:blur(12px);z-index:5}
-.wrap{max-width:1080px;margin:auto;padding:0 22px}.nav{height:70px;display:flex;align-items:center;justify-content:space-between}
-.brand{font-size:23px;font-weight:900;letter-spacing:-1px}.brand span{color:var(--red)}.pill{font-size:10px;font-weight:800;color:#b82b33;background:var(--soft);border-radius:99px;padding:6px 9px}
-main{padding:42px 0 70px}.intro{max-width:720px}.eyebrow{color:var(--red);font-size:10px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}.intro h1{font-size:clamp(34px,5vw,52px);line-height:1.04;letter-spacing:-2px;margin:12px 0}.intro p{color:var(--muted);max-width:650px}
-.search{display:flex;gap:8px;margin:27px 0 12px}.search input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:15px;font-size:14px;outline:none}.search input:focus{border-color:#f18a8f;box-shadow:0 0 0 3px #e9363e12}button,.filebtn{border:0;border-radius:11px;background:var(--red);color:white;font-weight:800;padding:13px 17px;cursor:pointer}.secondary{background:#f1f2f5;color:#333}
-.tools{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0 26px}.filebtn{display:inline-flex;align-items:center;gap:7px;background:#1d2027}.filebtn input{display:none}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:25px 0}.stat{border:1px solid var(--line);border-radius:13px;padding:14px}.stat b{display:block;font-size:23px;letter-spacing:-1px}.stat small{color:var(--muted);font-size:11px}
-.panel{border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.panel h2{font-size:18px;margin:0}.hint{font-size:11px;color:var(--muted)}
-.results{display:grid;gap:10px;margin-top:16px}.result{border:1px solid var(--line);border-radius:13px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.result h3{margin:0;font-size:14px}.meta{font-size:11px;color:var(--muted);margin-top:4px}.price{font-size:23px;font-weight:900;letter-spacing:-1px;text-align:right}.store{font-size:10px;color:#58606c;font-weight:750}.lowest{font-size:9px;background:#eaf8f1;color:var(--green);font-weight:900;padding:4px 7px;border-radius:6px;display:inline-block;margin-top:5px}
-.empty{padding:34px 16px;text-align:center;color:var(--muted);background:#fafbfc;border-radius:13px;font-size:13px}
-.notice{font-size:11px;color:#818894;margin-top:14px;line-height:1.6}.status{font-size:11px;margin-top:10px;color:var(--green);min-height:17px}
-footer{border-top:1px solid var(--line);padding:22px 0;color:#9298a2;font-size:11px}
-@media(max-width:600px){.wrap{padding:0 15px}.search{flex-direction:column}.search button{width:100%}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:19px}.panel{padding:15px}.result{grid-template-columns:1fr auto}}
+:root{--ink:#17191f;--muted:#70747e;--red:#e5343e;--yellow:#ffd84d;--line:#e7e8eb;--soft:#f7f8fa;--green:#087a55;--shadow:0 12px 32px #2023310c}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#fff;font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}.wrap{width:min(1120px,100% - 40px);margin:auto}header{position:sticky;top:0;z-index:3;background:#ffffffed;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.nav{height:72px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:950;letter-spacing:-1.3px;font-size:23px}.brand em{font-style:normal;color:var(--red)}.live{display:flex;align-items:center;gap:8px;color:#666b75;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.dot{width:7px;height:7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 4px #ffd84d33}main{padding:42px 0 70px}.hero{position:relative;overflow:hidden;padding:40px 42px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(115deg,#fff 48%,#fffdf4)}.hero:after{content:"";position:absolute;right:-46px;top:-80px;width:340px;height:340px;border:1px solid #ffd84d66;border-radius:50%;box-shadow:0 0 0 38px #ffd84d0e,0 0 0 78px #e5343e08;pointer-events:none}.eyebrow{font-size:10px;font-weight:900;letter-spacing:.17em;text-transform:uppercase;color:var(--red)}h1{font-size:clamp(38px,6vw,65px);line-height:.98;letter-spacing:-.055em;max-width:740px;margin:15px 0}.highlight{position:relative;z-index:1}.highlight:after{content:"";position:absolute;z-index:-1;bottom:2px;left:-3px;right:-3px;height:14px;background:var(--yellow);opacity:.7}.hero p{max-width:610px;color:var(--muted);margin:18px 0 0}.searchbox{position:relative;z-index:1;display:flex;gap:9px;margin-top:27px;padding:7px;border:1px solid #dedfe3;border-radius:15px;background:#fff;box-shadow:var(--shadow);max-width:800px}.searchbox input{flex:1;min-width:0;border:0;outline:0;padding:10px 12px}.searchbox:focus-within{border-color:#e5343e88;box-shadow:0 0 0 4px #e5343e12}.primary,.secondary,.filebtn{border:0;border-radius:10px;padding:12px 16px;font-weight:800}.primary{background:var(--red);color:white}.primary:hover{background:#c92731}.secondary{background:#f0f1f3;color:#30333a}.tools{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}.filebtn{display:inline-flex;align-items:center;gap:7px;background:#20232b;color:#fff;cursor:pointer}.filebtn input{display:none}.status{min-height:20px;margin-top:8px;font-size:12px;color:var(--green)}.status.error{color:#bd3038}.notice{font-size:12px;color:#747984;line-height:1.55}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}.stat{padding:16px 18px;border:1px solid var(--line);border-radius:15px;background:white}.stat b{display:block;font-size:25px;letter-spacing:-1px}.stat small{color:var(--muted);font-size:11px}.section{margin-top:22px;padding:22px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.section h2{margin:0;font-size:19px;letter-spacing:-.03em}.hint{font-size:11px;color:var(--muted)}.results{display:grid;gap:12px;margin-top:17px}.product{padding:17px;border:1px solid var(--line);border-radius:16px}.producthead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.product h3{margin:0;font-size:16px}.productmeta{font-size:11px;color:var(--muted);margin-top:4px}.counttag{white-space:nowrap;border-radius:99px;background:#f4f4f5;padding:5px 9px;font-size:10px;color:#626771;font-weight:800}.offers{display:grid;gap:9px;margin-top:14px}.offer{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(90px,.7fr)) auto;gap:12px;align-items:center;padding:13px;border:1px solid #eceef1;border-radius:12px;background:#fff}.offer.best{border-color:#b9dfd0;background:#f8fffb}.store{font-weight:850;font-size:13px}.cell-label{display:block;color:#888d96;font-size:9px;letter-spacing:.08em;text-transform:uppercase}.cell-value{font-size:13px;font-weight:700}.total{font-weight:900;font-size:16px;letter-spacing:-.04em}.unknown{color:#777d87;font-size:12px;font-weight:650}.badge{display:inline-block;margin-top:5px;padding:3px 7px;border-radius:6px;color:var(--green);background:#e8f7f0;font-size:9px;font-weight:900}.buy{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:var(--ink);color:white;border-radius:8px;padding:9px 11px;font-size:11px;font-weight:800;white-space:nowrap}.buy.disabled{background:#f0f1f3;color:#999;pointer-events:none}.empty{padding:32px;text-align:center;color:var(--muted);background:#fafbfc;border-radius:13px;font-size:13px}.format{margin-top:22px}.format code{font-size:11px;color:#5d626c;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);padding:22px 0;color:#858a93;font-size:11px}
+@media(max-width:700px){.wrap{width:min(100% - 28px,1120px)}.nav{height:62px}.hero{padding:27px 20px;border-radius:19px}.hero:after{opacity:.55;right:-190px}.searchbox{flex-direction:column;padding:6px}.searchbox input{padding:12px}.searchbox button{width:100%}.stats{gap:7px}.stat{padding:12px 10px}.stat b{font-size:20px}.stat small{font-size:10px}.section{padding:15px}.offer{grid-template-columns:1fr 1fr;gap:10px}.offer .seller{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.offer .buy{grid-column:1/-1}.producthead{align-items:flex-start}.live{font-size:9px}}
+@media(prefers-reduced-motion:no-preference){.primary,.buy,.secondary{transition:transform .16s,background .16s}.primary:hover,.buy:hover,.secondary:hover{transform:translateY(-1px)}}
 </style></head>
-<body>
-<header><div class="wrap nav"><div class="brand">Menor<span>Precio</span></div><span class="pill">MOTOR MVP · VERSIÓN LOCAL</span></div></header>
-<main class="wrap">
-<section class="intro"><div class="eyebrow">Nuestro primer motor de comparación</div><h1>Compara productos.<br><span style="color:var(--red)">Decide con datos.</span></h1><p>Esta primera versión permite cargar catálogos CSV, agrupar ofertas por producto y ordenar las tiendas por precio. Todavía no consulta tiendas automáticamente: primero validamos el motor con datos importados.</p></section>
-<div class="search"><input id="q" placeholder="Busca por nombre, marca, modelo o EAN…" autocomplete="off"><button id="searchBtn">Buscar productos</button></div>
-<div class="tools">
-<label class="filebtn">＋ Importar catálogo CSV<input id="csv" type="file" accept=".csv,text/csv"></label>
-<button class="secondary" id="sampleBtn">Cargar catálogo de prueba</button>
-<button class="secondary" id="clearBtn">Vaciar catálogo</button>
-</div>
-<div class="status" id="status" aria-live="polite"></div>
-<div class="stats">
-<div class="stat"><b id="countProducts">0</b><small>Productos identificados</small></div>
-<div class="stat"><b id="countOffers">0</b><small>Ofertas importadas</small></div>
-<div class="stat"><b id="countStores">0</b><small>Tiendas en el catálogo</small></div>
-</div>
-<section class="panel"><div class="panelhead"><h2>Resultados de comparación</h2><span class="hint" id="resultCount">0 resultados</span></div><div class="results" id="results"><div class="empty">Carga un catálogo de prueba o importa un CSV para empezar.</div></div></section>
-<section class="panel"><div class="panelhead"><h2>Formato de importación</h2><span class="pill">CSV</span></div>
-<p class="hint">Una fila por oferta de tienda. Usa estos encabezados: ean, brand, model, title, store, price, shipping, url, updated_at.</p>
-<p class="notice">El EAN es el identificador preferido para agrupar productos idénticos. Si falta, el motor utiliza marca y modelo normalizados; las coincidencias sin EAN deben revisarse antes de publicar para evitar mezclar variantes.</p>
-</section>
-<p class="notice">Aviso: los datos de prueba son ficticios y solo sirven para comprobar el funcionamiento. No son ofertas reales ni representan precios actuales. La importación se procesa en tu navegador y no se envía a ningún servidor.</p>
-</main>
-<footer><div class="wrap">MenorPrecio · Prototipo de desarrollo · Sin conexión a tiendas ni servicios externos</div></footer>
+<body><header><div class="wrap nav"><div class="brand">Menor<em>Precio</em></div><div class="live"><i class="dot"></i>Radar de precios · local</div></div></header>
+<main class="wrap"><section class="hero"><div class="eyebrow">Compra con otra perspectiva</div><h1>El precio correcto,<br><span class="highlight">a primera vista.</span></h1><p>Compara ofertas importadas con transparencia. Busca un producto o pega una URL: esta versión local no consulta tiendas automáticamente.</p><div class="searchbox"><input id="q" placeholder="Producto, marca, EAN o URL de tienda…" autocomplete="off" aria-label="Buscar producto o pegar URL"><button class="primary" id="searchBtn">Analizar búsqueda ↗</button></div><div class="tools"><label class="filebtn">＋ Importar catálogo CSV<input id="csv" type="file" accept=".csv,text/csv"></label><button class="secondary" id="sampleBtn">Ver datos de demostración</button><button class="secondary" id="clearBtn">Vaciar catálogo</button></div><div class="status" id="status" aria-live="polite"></div></section>
+<div class="stats"><div class="stat"><b id="countProducts">0</b><small>Productos identificados</small></div><div class="stat"><b id="countOffers">0</b><small>Ofertas importadas</small></div><div class="stat"><b id="countStores">0</b><small>Tiendas en el catálogo</small></div></div>
+<section class="section"><div class="sectionhead"><h2>Comparativa de ofertas</h2><span class="hint" id="resultCount">0 productos</span></div><div class="results" id="results"><div class="empty">Carga datos de demostración o importa un CSV para empezar.</div></div></section>
+<section class="section format"><div class="sectionhead"><h2>Importación abierta</h2><span class="counttag">CSV · LOCAL</span></div><p class="hint">Una fila por oferta. Columnas: <code>ean, brand, model, title, store, price, shipping, url, updated_at</code>. Deja <code>shipping</code> vacío si el coste es desconocido; escribe <code>0</code> solo cuando el envío sea gratis.</p><p class="notice">Los datos de demostración son ficticios. El navegador no envía tu catálogo a ningún servidor. Pegar una URL permite buscarla como texto, pero no extrae precio ni disponibilidad de la tienda.</p></section></main>
+<footer><div class="wrap">MenorPrecio · Comparación transparente · Prototipo local sin servicios externos</div></footer>
 <script>
 const demo=[
-{ean:"0194253400001",brand:"Apple",model:"iPhone 15 128GB",title:"Apple iPhone 15 128 GB",store:"Tienda Demo A",price:"699.00",shipping:"0",url:"#",updated_at:"2026-12-20"},
-{ean:"0194253400001",brand:"Apple",model:"iPhone 15 128GB",title:"iPhone 15 128GB negro",store:"Tienda Demo B",price:"679.00",shipping:"4.99",url:"#",updated_at:"2026-12-20"},
-{ean:"0194253400001",brand:"Apple",model:"iPhone 15 128GB",title:"Apple iPhone 15 128 GB",store:"Tienda Demo C",price:"715.00",shipping:"0",url:"#",updated_at:"2026-12-20"},
-{ean:"8806090000002",brand:"Samsung",model:"Galaxy S24 256GB",title:"Samsung Galaxy S24 256 GB",store:"Tienda Demo A",price:"599.00",shipping:"0",url:"#",updated_at:"2026-12-20"},
-{ean:"8806090000002",brand:"Samsung",model:"Galaxy S24 256GB",title:"Samsung S24 256GB",store:"Tienda Demo B",price:"584.90",shipping:"5.90",url:"#",updated_at:"2026-12-20"},
-{ean:"4710000000003",brand:"ASUS",model:"Zenbook 14 UX3405",title:"ASUS Zenbook 14 UX3405",store:"Tienda Demo C",price:"999.00",shipping:"0",url:"#",updated_at:"2026-12-20"}
+{ean:"0194253400001",brand:"Apple",model:"iPhone 15 128GB",title:"Apple iPhone 15 128 GB",store:"Tienda Demo A · ficticia",price:"699.00",shipping:"0",url:"#",updated_at:"2026-12-20"},
+{ean:"0194253400001",brand:"Apple",model:"iPhone 15 128GB",title:"iPhone 15 128GB negro",store:"Tienda Demo B · ficticia",price:"679.00",shipping:"4.99",url:"#",updated_at:"2026-12-20"},
+{ean:"0194253400001",brand:"Apple",model:"iPhone 15 128GB",title:"Apple iPhone 15 128 GB",store:"Tienda Demo C · ficticia",price:"715.00",shipping:"",url:"#",updated_at:"2026-12-20"},
+{ean:"8806090000002",brand:"Samsung",model:"Galaxy S24 256GB",title:"Samsung Galaxy S24 256 GB",store:"Tienda Demo A · ficticia",price:"599.00",shipping:"0",url:"#",updated_at:"2026-12-20"},
+{ean:"8806090000002",brand:"Samsung",model:"Galaxy S24 256GB",title:"Samsung S24 256GB",store:"Tienda Demo B · ficticia",price:"584.90",shipping:"5.90",url:"#",updated_at:"2026-12-20"},
+{ean:"4710000000003",brand:"ASUS",model:"Zenbook 14 UX3405",title:"ASUS Zenbook 14 UX3405",store:"Tienda Demo C · ficticia",price:"999.00",shipping:"0",url:"#",updated_at:"2026-12-20"}
 ];
-let offers=[];
-const $=id=>document.getElementById(id);
+let offers=[];const $=id=>document.getElementById(id);
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
 function key(o){if(o.ean&&o.ean.trim())return "ean:"+norm(o.ean);return "model:"+norm(o.brand)+"|"+norm(o.model||o.title)}
-function num(v){let n=Number(String(v??"").replace(",", "."));return Number.isFinite(n)?n:NaN}
-function total(o){let p=num(o.price),s=num(o.shipping);return p+(Number.isFinite(s)?s:0)}
+function num(v){if(v===null||v===undefined||String(v).trim()==="")return NaN;let n=Number(String(v).trim().replace(",","."));return Number.isFinite(n)?n:NaN}
+function knownTotal(o){let p=num(o.price),s=num(o.shipping);return Number.isFinite(p)&&p>=0&&Number.isFinite(s)&&s>=0?p+s:NaN}
+function money(v){return v.toLocaleString("es-ES",{style:"currency",currency:"EUR"})}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function safeUrl(v){try{let u=new URL(String(v||""));return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}}
 function render(query=""){
 let groups=new Map();offers.forEach(o=>{let k=key(o);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)});
 $("countProducts").textContent=groups.size;$("countOffers").textContent=offers.length;$("countStores").textContent=new Set(offers.map(x=>x.store)).size;
-let q=norm(query);let matched=[...groups.entries()].filter(([k,arr])=>!q||norm([k,...arr.map(o=>[o.brand,o.model,o.title,o.ean].join(" "))].join(" ")).includes(q));
+let q=norm(query);let matched=[...groups.entries()].filter(([k,arr])=>!q||norm([k,...arr.map(o=>[o.brand,o.model,o.title,o.ean,o.url].join(" "))].join(" ")).includes(q));
 $("resultCount").textContent=matched.length+" productos";
-if(!matched.length){$("results").innerHTML='<div class="empty">No hay coincidencias. Prueba otra búsqueda o importa más productos.</div>';return}
+if(!matched.length){$("results").innerHTML='<div class="empty">No hay coincidencias. Importa un catálogo o prueba otra búsqueda.</div>';return}
 $("results").innerHTML=matched.map(([k,arr])=>{
-let sorted=[...arr].sort((a,b)=>total(a)-total(b));let first=sorted[0];
-return `<article class="result"><div><h3>${escapeHtml(first.brand)} ${escapeHtml(first.model||first.title)}</h3><div class="meta">${escapeHtml(first.ean?"EAN "+first.ean:"Coincidencia por marca y modelo")} · ${arr.length} ofertas</div><div class="meta">Más barato: <span class="store">${escapeHtml(first.store)}</span> · ${escapeHtml(first.updated_at||"Fecha no indicada")}</div>${arr.length>1?`<div class="meta">Otras tiendas: ${sorted.slice(1).map(o=>escapeHtml(o.store)).join(" · ")}</div>`:""}</div><div><div class="price">${total(first).toLocaleString("es-ES",{style:"currency",currency:"EUR"})}</div><div class="meta" style="text-align:right">producto + envío</div><span class="lowest">PRECIO MÁS BAJO IMPORTADO</span></div></article>`
+let known=arr.filter(o=>Number.isFinite(knownTotal(o))).sort((a,b)=>knownTotal(a)-knownTotal(b));let unknown=arr.filter(o=>!Number.isFinite(knownTotal(o)));let sorted=[...known,...unknown];let first=arr.find(o=>Number.isFinite(knownTotal(o)))||arr[0];
+let cards=sorted.map(o=>{let total=knownTotal(o),best=Number.isFinite(total)&&known[0]===o,link=safeUrl(o.url);return `<article class="offer ${best?"best":""}"><div class="seller"><div class="store">${escapeHtml(o.store)}</div>${best?'<span class="badge">MENOR TOTAL CONOCIDO</span>':""}</div><div><span class="cell-label">Producto</span><span class="cell-value">${Number.isFinite(num(o.price))?money(num(o.price)):"No indicado"}</span></div><div><span class="cell-label">Envío</span><span class="cell-value">${Number.isFinite(num(o.shipping))?money(num(o.shipping)):"Desconocido"}</span></div><div><span class="cell-label">Total</span><span class="${Number.isFinite(total)?"total":"unknown"}">${Number.isFinite(total)?money(total):"No calculable"}</span></div><a class="buy ${link?"":"disabled"}" ${link?`href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer"`:"aria-disabled=\"true\""}>${link?"Ver oferta ↗":"Sin enlace"}</a></article>`}).join("");
+return `<article class="product"><div class="producthead"><div><h3>${escapeHtml(first.brand?first.brand+" ":"")}${escapeHtml(first.model||first.title)}</h3><div class="productmeta">${escapeHtml(first.ean?"EAN "+first.ean:"Coincidencia por marca y modelo")} · ${escapeHtml(first.updated_at||"Fecha no indicada")}</div></div><span class="counttag">${arr.length} ${arr.length===1?"oferta":"ofertas"}</span></div><div class="offers">${cards}</div></article>`
 }).join("");
 }
-function setStatus(s,err=false){$("status").textContent=s;$("status").style.color=err?"#bd3038":"#12845b"}
-function parseCSV(text){
-let rows=[],row=[],cell="",quoted=false;
-for(let i=0;i<text.length;i++){let c=text[i],n=text[i+1];if(c=='"'&&quoted&&n=='"'){cell+='"';i++}else if(c=='"'){quoted=!quoted}else if(c==","&&!quoted){row.push(cell);cell=""}else if((c=="\n"||c=="\r")&&!quoted){if(c=="\r"&&n=="\n")i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=""}else cell+=c}
-row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
-if(rows.length<2)return [];
-let headers=rows.shift().map(x=>x.trim().toLowerCase());
-return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()])));
-}
-function importRows(rows){
-let valid=rows.filter(o=>o.store&&o.title&&Number.isFinite(num(o.price))&&num(o.price)>=0);
-if(!valid.length){setStatus("No se han encontrado filas válidas. Revisa las columnas obligatorias: store, title y price.",true);return}
-offers=offers.concat(valid);render($("q").value);setStatus("Importadas "+valid.length+" ofertas. Se han agrupado por EAN o, si falta, por marca y modelo.");
-}
+function setStatus(s,err=false){$("status").textContent=s;$("status").classList.toggle("error",err)}
+function parseCSV(text){let rows=[],row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){let c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"'){quoted=!quoted}else if(c===","&&!quoted){row.push(cell);cell=""}else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&n==="\n")i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell=""}else cell+=c}row.push(cell);if(row.some(x=>x.trim()))rows.push(row);if(rows.length<2)return [];let headers=rows.shift().map(x=>x.trim().toLowerCase());return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()])))}
+function importRows(rows){let valid=rows.filter(o=>o.store&&o.title&&Number.isFinite(num(o.price))&&num(o.price)>=0);if(!valid.length){setStatus("No se encontraron filas válidas. Comprueba store, title y price.",true);return}offers=offers.concat(valid);render($("q").value);setStatus("Importadas "+valid.length+" ofertas. El envío vacío queda como desconocido y no se ordena como total.")}
 $("csv").addEventListener("change",async e=>{let f=e.target.files[0];if(!f)return;try{importRows(parseCSV(await f.text()))}catch(err){setStatus("No se pudo leer el CSV.",true)}e.target.value=""});
-$("sampleBtn").onclick=()=>{offers=demo.map(x=>({...x}));render($("q").value);setStatus("Catálogo ficticio cargado. Úsalo para probar búsquedas y comparación; no son precios reales.")};
+$("sampleBtn").onclick=()=>{offers=demo.map(x=>({...x}));render($("q").value);setStatus("Datos de demostración ficticios cargados; no son ofertas reales.")};
 $("clearBtn").onclick=()=>{offers=[];render();setStatus("Catálogo vacío.")};
-$("searchBtn").onclick=()=>render($("q").value);
-$("q").addEventListener("keydown",e=>{if(e.key==="Enter")render($("q").value)});
-render();
+function search(){let q=$("q").value.trim();render(q);if(/^https?:\/\//i.test(q))setStatus("URL detectada. Este prototipo no consulta tiendas ni extrae precios; busca solo coincidencias dentro del catálogo importado.");else setStatus(q?"Búsqueda aplicada al catálogo importado.":"Escribe un producto o pega una URL.")}
+$("searchBtn").onclick=search;$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search()});render();
 </script></body></html>
