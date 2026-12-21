@@ -100,6 +100,17 @@ test("generic CSV supports the canonical aliases and rejects invalid prices", as
   assert.match(bad.rejected[0], /precio no es un importe válido/);
 });
 
+test("optional store fallback preserves CSV stores, fills missing stores, and keeps missing-store rejection", () => {
+  const withFallback = importCatalogCSV("title,store,price,currency\nProducto uno,Nombre del CSV,10,EUR\nProducto dos,,12,EUR\n", { storeFallback: "  Banggood  " });
+  assert.equal(withFallback.offers.length, 2);
+  assert.equal(withFallback.offers[0].store, "Nombre del CSV");
+  assert.equal(withFallback.offers[1].store, "Banggood");
+
+  const withoutFallback = importCatalogCSV("title,store,price,currency\nProducto sin tienda,,10,EUR\n");
+  assert.equal(withoutFallback.offers.length, 0);
+  assert.match(withoutFallback.rejected[0], /falta la tienda/);
+});
+
 test("URL, image and update timestamps normalize without making a network request", () => {
   const result = importCatalogCSV("title,brand,model,store,price,shipping,image,url,updated_at\nProducto ficticio,Marca ficticia,Modelo ficticio,Comercio ficticio,10,0,https://images.example.test/p.jpg,https://shop.example.test/p,2026-04-02T10:30:00Z\n", { defaultCurrency: "EUR" });
   assert.equal(result.offers[0].image, "https://images.example.test/p.jpg");
@@ -253,6 +264,7 @@ test("professional pages exist, keep static relative links, and clearly label pe
   assert.match(home, /id="q"/);
   assert.match(home, /id="csv"/);
   assert.match(home, /id="currencyDefault"/);
+  assert.match(home, /id="storeFallback"/);
   assert.match(home, /Solo euros/);
   assert.match(home, /Sin posiciones pagadas/);
   assert.match(home, /Categorías previstas/);
@@ -336,5 +348,10 @@ test("interface demo retains separate variants and does not rank unknown shippin
   assert.equal(elements.get("countOffers").textContent, 1);
   assert.match(elements.get("results").innerHTML, /1\.299,99 €/);
   assert.doesNotMatch(elements.get("results").innerHTML, /Producto dólar|Producto ambiguo|USD/);
+  document.getElementById("storeFallback").value = "Tienda desde el formulario";
+  const missingStoreFile = { name: "sin-tienda.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency\nProducto sin tienda,10,EUR\n").buffer };
+  await elements.get("csv").listeners.change({ target: { files: [missingStoreFile], value: "selected" } });
+  assert.equal(elements.get("countOffers").textContent, 2);
+  assert.match(elements.get("results").innerHTML, /Tienda desde el formulario/);
   delete globalThis.document;
 });

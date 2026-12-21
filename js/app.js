@@ -81,7 +81,7 @@ function reportImport(result, label) {
 $("csv").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  try { reportImport(importCatalogCSV(decodeCSVBuffer(await file.arrayBuffer()), { existing: offers, defaultCurrency: $("currencyDefault").value }), file.name); }
+  try { reportImport(importCatalogCSV(decodeCSVBuffer(await file.arrayBuffer()), { existing: offers, defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }), file.name); }
   catch (error) { setStatus(`No se pudo importar el CSV: ${error.message}`, true); }
   event.target.value = "";
 });

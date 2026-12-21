@@ -14,7 +14,7 @@ function inferCurrencyFromPrice(value) {
   return "";
 }
 
-function canonicalOffer(row, source, rowNumber, defaultCurrency) {
+function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback) {
   const mapped = mapCatalogRow(row, source);
   const errors = [];
   const price = parseAmount(mapped.price);
@@ -22,6 +22,7 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency) {
   const priceCurrency = inferCurrencyFromPrice(mapped.price);
   const inferredCurrency = priceCurrency === "?" ? null : priceCurrency ? normalizeCurrency(priceCurrency) : defaultCurrency ? normalizeCurrency(defaultCurrency) : null;
   const currency = declaredCurrency || inferredCurrency;
+  const store = String(mapped.store || storeFallback || "").trim();
   const shippingCurrency = inferCurrencyFromPrice(mapped.shipping);
   if (declaredCurrency === null && mapped.currency) errors.push("la moneda declarada no es válida");
   else if (currency !== "EUR") errors.push(currency ? `la moneda ${currency} no está admitida; solo se acepta EUR` : "la moneda no se puede identificar; solo se acepta EUR");
@@ -30,7 +31,7 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency) {
   if (shippingCurrency && shippingCurrency !== "?" && currency && shippingCurrency !== currency) errors.push("la moneda del envío no coincide con la moneda del precio");
   if (shippingCurrency === "?" && currency === "EUR") errors.push("el símbolo de moneda del envío no es compatible con EUR");
   if (!mapped.title) errors.push("falta el nombre del producto");
-  if (!mapped.store) errors.push("falta la tienda");
+  if (!store) errors.push("falta la tienda");
   if (price === null || price < 0) errors.push("el precio no es un importe válido");
   const url = normalizeUrl(mapped.url);
   const image = normalizeUrl(mapped.image);
@@ -49,7 +50,7 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency) {
     shippingStatus: shipping.status,
     availability: normalizeAvailability(mapped.availability),
     image,
-    store: mapped.store,
+    store,
     url,
     updatedAt: normalizeDate(mapped.updatedAt),
   };
@@ -76,7 +77,7 @@ export function mergeOffers(existing, incoming) {
   return [...merged.values()];
 }
 
-export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "" } = {}) {
+export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "", storeFallback = "" } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const inferredHeaders = headers.length ? headers : [...new Set(rows.flatMap((row) => Object.keys(row)))];
@@ -86,7 +87,7 @@ export function importCatalogRows(rows, { source = "generic", existing = [], hea
   const identities = new Map();
   let duplicates = 0;
   rows.forEach((row, index) => {
-    const result = canonicalOffer(row, selectedSource, index + 2, defaultCurrency);
+    const result = canonicalOffer(row, selectedSource, index + 2, defaultCurrency, storeFallback);
     if (!result.offer) { rejected.push(...result.errors); return; }
     const identity = offerIdentity(result.offer);
     if (identities.has(identity)) {
@@ -102,10 +103,10 @@ export function importCatalogRows(rows, { source = "generic", existing = [], hea
   return { source: selectedSource, offers: accepted, rejected, duplicates, delimiter: null };
 }
 
-export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "" } = {}) {
+export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "" } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const parsed = parseCSV(text, delimiter);
   if (!parsed.headers.length) return { source: source === "auto" ? "generic" : source, offers: [], rejected: [], duplicates: 0, delimiter: parsed.delimiter };
-  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency }), delimiter: parsed.delimiter };
+  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback }), delimiter: parsed.delimiter };
 }

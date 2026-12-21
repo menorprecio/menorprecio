@@ -144,6 +144,7 @@ h1 { margin: 0; max-width: 780px; font-size: clamp(42px, 5vw, 64px); letter-spac
 .filebtn:focus-within { outline: 3px solid #e5343e44; outline-offset: 3px; }
 .currency-choice { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 7px; min-height: 40px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; color: #5e626a; background: white; font-size: 10px; font-weight: 750; }
 .currency-choice select { max-width: 180px; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 10px; font-weight: 800; }
+.currency-choice input { width: 112px; max-width: 42vw; padding: 2px 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 10px; font-weight: 800; }
 .status { min-height: 19px; margin-top: 9px; color: var(--green); font-size: 11px; }
 .status.error { color: #bd3038; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 32px; }
@@ -303,6 +304,7 @@ h1 { margin: 0; max-width: 780px; font-size: clamp(42px, 5vw, 64px); letter-spac
   .tools > * { width: 100%; justify-content: center; }
   .currency-choice { justify-content: space-between; }
   .currency-choice select { max-width: 53%; }
+  .currency-choice input { max-width: 46%; }
   .stats { gap: 7px; margin-bottom: 25px; }
   .stat { padding: 10px 9px; }
   .stat b { font-size: 18px; }
