@@ -15,6 +15,8 @@ const COMMON = {
   updatedAt: ["updatedat", "lastupdated", "modified", "modifiedat", "lastmodified", "updated"],
   currency: ["currency", "currencycode", "pricecurrency"],
   variant: ["variant", "colour", "color", "size", "capacity", "storage", "variation"],
+  capacity: ["capacity", "storage"],
+  color: ["colour", "color"],
 };
 
 const AWIN = {
@@ -50,10 +52,11 @@ function fieldValue(row, canonical, source) {
   return fieldCandidates(row, canonical, source)[0] ?? "";
 }
 
-function variantValue(row) {
+function variantValue(row, includeStructured = true) {
   const aliases = [...(AWIN.variant ?? []), ...(TRADEDOUBLER.variant ?? []), ...COMMON.variant].map(normalizeHeader);
+  const structured = new Set(["colour", "color", "capacity", "storage"]);
   const indexed = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), value]));
-  return [...new Set(aliases.map((alias) => String(indexed.get(alias) ?? "").trim()).filter(Boolean))].join(" | ");
+  return [...new Set(aliases.filter((alias) => includeStructured || !structured.has(alias)).map((alias) => String(indexed.get(alias) ?? "").trim()).filter(Boolean))].join(" | ");
 }
 
 export function mapCatalogRow(row, source) {
@@ -63,11 +66,14 @@ export function mapCatalogRow(row, source) {
   const model = fieldValue(row, "model", source);
   const title = fieldValue(row, "title", source);
   const variant = variantValue(row);
+  const variantDetails = variantValue(row, false);
   return {
     source,
     sourceProductId: fieldValue(row, "productId", source),
     title: String(title).trim(), brand: String(brand).trim(), model: String(model).trim(), gtin: String(rawGtin).trim(),
-    variant: String(variant).trim(), price: fieldValue(row, "price", source), shipping: fieldValue(row, "shipping", source),
+    variant: String(variant).trim(), variantDetails: String(variantDetails).trim(),
+    capacity: String(fieldValue(row, "capacity", source)).trim(), color: String(fieldValue(row, "color", source)).trim(),
+    price: fieldValue(row, "price", source), shipping: fieldValue(row, "shipping", source),
     availability: fieldValue(row, "availability", source), image: fieldValue(row, "image", source), store: fieldValue(row, "store", source),
     url: fieldValue(row, "url", source), updatedAt: fieldValue(row, "updatedAt", source), currency: fieldValue(row, "currency", source),
   };

@@ -1,6 +1,6 @@
 import { parseCSV } from "./csv.js";
 import { detectSource, mapCatalogRow } from "./adapters.js";
-import { normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount, productKey } from "./normalize.js";
+import { groupOffersByProduct, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount, productKey } from "./normalize.js";
 
 export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler", "admitad"]);
 
@@ -44,6 +44,9 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback) 
     model: mapped.model,
     gtin: normalizeGTIN(mapped.gtin),
     variant: mapped.variant,
+    variantDetails: mapped.variantDetails,
+    capacity: mapped.capacity,
+    color: mapped.color,
     price,
     currency,
     shipping: shipping.amount,
@@ -100,7 +103,8 @@ export function importCatalogRows(rows, { source = "generic", existing = [], hea
   });
   const previous = new Set(existing.map(offerIdentity));
   duplicates += accepted.filter((offer) => previous.has(offerIdentity(offer))).length;
-  return { source: selectedSource, offers: accepted, rejected, duplicates, delimiter: null };
+  const grouping = groupOffersByProduct([...existing, ...accepted]);
+  return { source: selectedSource, offers: accepted, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved, delimiter: null };
 }
 
 export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "" } = {}) {

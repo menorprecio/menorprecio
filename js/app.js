@@ -1,6 +1,6 @@
 import { DEMO_ROWS } from "./catalog/demo.js";
 import { importCatalogCSV, importCatalogRows, mergeOffers } from "./catalog/importer.js";
-import { formatEuro, offerTotal, parseAmount, sortOffersByTotal } from "./catalog/normalize.js";
+import { formatEuro, groupOffersByProduct, offerTotal, parseAmount, sortOffersByTotal } from "./catalog/normalize.js";
 import { decodeCSVBuffer } from "./catalog/csv.js";
 
 let offers = [];
@@ -13,11 +13,7 @@ const safeUrl = (value) => {
 };
 
 function render(query = "") {
-  const groups = new Map();
-  for (const offer of offers) {
-    if (!groups.has(offer.productKey)) groups.set(offer.productKey, []);
-    groups.get(offer.productKey).push(offer);
-  }
+  const groups = new Map(groupOffersByProduct(offers).groups.map((group) => [group.key, group.offers]));
   $("countProducts").textContent = groups.size;
   $("countOffers").textContent = offers.length;
   $("countStores").textContent = new Set(offers.map((offer) => offer.store)).size;
@@ -73,6 +69,14 @@ function reportImport(result, label) {
   render($("q").value);
   const parts = [`${result.offers.length} ofertas válidas de ${label}`];
   if (result.duplicates) parts.push(`${result.duplicates} duplicadas detectadas`);
+  if (result.discrepancies?.length) {
+    const count = result.discrepancies.length;
+    parts.push(`${count} ${count === 1 ? "discrepancia" : "discrepancias"} de atributos entre ofertas con el mismo GTIN`);
+  }
+  if (result.unresolved?.length) {
+    const count = result.unresolved.length;
+    parts.push(`${count} ${count === 1 ? "oferta" : "ofertas"} con GTIN ambiguo ${count === 1 ? "separada" : "separadas"} por falta de atributos suficientes`);
+  }
   if (result.rejected.length) parts.push(`${result.rejected.length} filas descartadas`);
   const examples = result.rejected.length ? ` Ejemplos: ${result.rejected.slice(0, 2).join("; ")}.` : "";
   setStatus(`${parts.join(" · ")}. Adaptador: ${result.source}.${examples}`, result.offers.length === 0);

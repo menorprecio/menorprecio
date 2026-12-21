@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { importCatalogCSV, mergeOffers, offerIdentity } from "../js/catalog/importer.js";
-import { formatEuro, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
+import { formatEuro, groupOffersByProduct, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
 import { decodeCSVBuffer, parseCSV } from "../js/catalog/csv.js";
 
 const fixture = (name) => readFile(new URL(`../fixtures/${name}`, import.meta.url), "utf8");
@@ -169,6 +169,62 @@ test("GTIN check digit validation and strict product keys avoid merging variants
     productKey({ brand: "North", model: "Aurora 8", variant: "negro | 128 GB", title: "Aurora 8" }),
     productKey({ brand: "North", model: "Aurora 8", variant: "negro | 256 GB", title: "Aurora 8" }),
   );
+});
+
+test("valid GTIN groups title wording differences and normalizes unambiguous capacity spacing", () => {
+  const csv = "offer_id,title,model,capacity,color,price,currency,store,gtin\n" +
+    "p1,Aurora 8 128 GB negro, Aurora 8,128 GB,Negro,10,EUR,Tienda A,4006381333931\n" +
+    "p2,Aurora8 negro 128GB, Aurora 8,128GB,Negro,11,EUR,Tienda B,4006381333931\n";
+  const result = importCatalogCSV(csv);
+  assert.equal(result.offers.length, 2);
+  assert.equal(result.offers[0].capacity, "128 GB");
+  assert.equal(result.offers[1].capacity, "128GB");
+  const grouped = groupOffersByProduct(result.offers);
+  assert.equal(grouped.groups.length, 1);
+  assert.equal(grouped.groups[0].offers.length, 2);
+  assert.equal(grouped.discrepancies.length, 0);
+});
+
+test("known model, capacity, color and variant conflicts split GTIN groups and are reported", () => {
+  const csv = "id,title,model,capacity,color,variant,price,currency,store,gtin\n" +
+    "p1,Aurora base,Aurora 8,128 GB,Negro,Edición normal,10,EUR,Tienda A,4006381333931\n" +
+    "p2,Aurora modelo distinto,Aurora 9,128 GB,Negro,Edición normal,11,EUR,Tienda B,4006381333931\n" +
+    "p3,Aurora capacidad distinta,Aurora 8,256 GB,Negro,Edición normal,12,EUR,Tienda C,4006381333931\n" +
+    "p4,Aurora color distinto,Aurora 8,128 GB,Blanco,Edición normal,13,EUR,Tienda D,4006381333931\n" +
+    "p5,Aurora variante distinta,Aurora 8,128 GB,Negro,Edición pro,14,EUR,Tienda E,4006381333931\n";
+  const result = importCatalogCSV(csv);
+  const grouped = groupOffersByProduct(result.offers);
+  assert.equal(grouped.groups.length, 5);
+  assert.deepEqual(new Set(grouped.discrepancies.flatMap((item) => item.fields)), new Set(["model", "capacity", "color", "variant"]));
+  assert.ok(result.discrepancies.length >= 4);
+});
+
+test("missing GTIN attributes are unknown; a uniquely compatible offer joins, an ambiguous one stays unresolved", () => {
+  const oneVariant = importCatalogCSV("id,title,model,capacity,color,price,currency,store,gtin\n" +
+    "p1,Aurora 128,Aurora 8,128 GB,Negro,10,EUR,Tienda A,4006381333931\n" +
+    "p2,Aurora sin capacidad,Aurora 8,,Negro,11,EUR,Tienda B,4006381333931\n");
+  const oneGrouped = groupOffersByProduct(oneVariant.offers);
+  assert.equal(oneGrouped.groups.length, 1);
+  assert.equal(oneGrouped.groups[0].offers.length, 2);
+  assert.equal(oneGrouped.unresolved.length, 0);
+
+  const ambiguous = importCatalogCSV("id,title,model,capacity,color,price,currency,store,gtin\n" +
+    "p1,Aurora 128,Aurora 8,128 GB,Negro,10,EUR,Tienda A,4006381333931\n" +
+    "p2,Aurora 256,Aurora 8,256 GB,Negro,11,EUR,Tienda B,4006381333931\n" +
+    "p3,Aurora sin capacidad,Aurora 8,,Negro,12,EUR,Tienda C,4006381333931\n");
+  const ambiguousGroups = groupOffersByProduct(ambiguous.offers);
+  assert.equal(ambiguousGroups.groups.length, 3);
+  assert.equal(ambiguousGroups.unresolved.length, 1);
+});
+
+test("products without GTIN retain their existing title-based identity behavior", () => {
+  const offers = [
+    { title: "Aurora 8 128 GB", brand: "Marca", model: "Aurora 8", variant: "128 GB" },
+    { title: "Aurora 8 256 GB", brand: "Marca", model: "Aurora 8", variant: "256 GB" },
+  ];
+  const grouped = groupOffersByProduct(offers);
+  assert.equal(grouped.groups.length, 2);
+  assert.equal(grouped.discrepancies.length, 0);
 });
 
 test("duplicate rows are detected; re-importing the same listing updates its values", () => {
@@ -353,5 +409,35 @@ test("interface demo retains separate variants and does not rank unknown shippin
   await elements.get("csv").listeners.change({ target: { files: [missingStoreFile], value: "selected" } });
   assert.equal(elements.get("countOffers").textContent, 2);
   assert.match(elements.get("results").innerHTML, /Tienda desde el formulario/);
+  delete globalThis.document;
+});
+
+test("interface groups GTIN title differences and keeps incompatible variants separate", async () => {
+  const elements = new Map();
+  globalThis.document = {
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { textContent: "", innerHTML: "", value: "", listeners: {}, classList: { toggle() {} }, addEventListener(name, callback) { this.listeners[name] = callback; } });
+      return elements.get(id);
+    },
+  };
+  await import("../js/app.js?gtin-group-ui-test");
+  const csv = "offer_id,name,model,capacity,color,price,shipping,currencyId,url,gtin,store\n" +
+    "p1,Aurora 8 128 GB,Aurora 8,128 GB,Negro,120,5,EUR,https://shop.example.test/p1,4006381333931,Tienda A\n" +
+    "p2,Aurora8 128GB,Aurora 8,128GB,Negro,122,0,EUR,https://shop.example.test/p2,4006381333931,Tienda B\n" +
+    "p3,Aurora 8 256 GB,Aurora 8,256 GB,Negro,130,0,EUR,https://shop.example.test/p3,4006381333931,Tienda C\n";
+  const file = { name: "variantes-gtin.csv", arrayBuffer: async () => new TextEncoder().encode(csv).buffer };
+  await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+  assert.equal(elements.get("countProducts").textContent, 2);
+  assert.equal(elements.get("countOffers").textContent, 3);
+  const html = elements.get("results").innerHTML;
+  assert.equal((html.match(/<article class="product">/g) || []).length, 2);
+  assert.equal((html.match(/<article class="offer /g) || []).length, 3);
+  assert.match(elements.get("status").textContent, /discrepancias de atributos/);
+  const incompleteCSV = "offer_id,name,model,capacity,color,price,shipping,currencyId,url,gtin,store\n" +
+    "p4,Aurora 8 capacidad ausente,Aurora 8,,Negro,131,0,EUR,https://shop.example.test/p4,4006381333931,Tienda D\n";
+  const incompleteFile = { name: "atributos-incompletos.csv", arrayBuffer: async () => new TextEncoder().encode(incompleteCSV).buffer };
+  await elements.get("csv").listeners.change({ target: { files: [incompleteFile], value: "selected" } });
+  assert.match(elements.get("status").textContent, /1 oferta con GTIN ambiguo separada/);
+  assert.equal(elements.get("countProducts").textContent, 3);
   delete globalThis.document;
 });

@@ -124,14 +124,102 @@ export function normalizeDate(value) {
 export function productKey(offer) {
   const gtin = normalizeGTIN(offer.gtin);
   const normalizeText = (value) => String(value ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const model = normalizeText(offer.model);
+  const model = normalizeProductFacet(offer.model);
+  if (gtin) {
+    const descriptors = [
+      ["model", model], ["capacity", normalizeCapacity(offer.capacity)], ["color", normalizeProductFacet(offer.color)],
+      ["variant", normalizeProductFacet(offer.variantDetails === undefined ? offer.variant : offer.variantDetails)],
+    ].filter(([, value]) => value).map(([name, value]) => `${name}:${value}`);
+    return `gtin:${gtin}${descriptors.length ? `|${descriptors.join("|")}` : ""}`;
+  }
   const variant = normalizeText(offer.variant);
   const title = normalizeText(offer.title);
-  if (gtin) {
-    const descriptor = [model, variant].filter(Boolean).join("|") || title;
-    return `gtin:${gtin}${descriptor ? `|variant:${descriptor}` : ""}`;
+  return `text:${normalizeText(offer.brand)}|${normalizeText(offer.model)}|${variant}|${title}`;
+}
+
+function normalizeProductFacet(value) {
+  return String(value ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/(\d(?:[\d.,]*))\s+(tb|gb|mb|kb)\b/g, "$1$2")
+    .replace(/[^a-z0-9.,]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function normalizeCapacity(value) {
+  return normalizeProductFacet(value).replace(/\s+(tb|gb|mb|kb)\b/g, "$1");
+}
+
+function productFacets(offer) {
+  return {
+    model: normalizeProductFacet(offer.model),
+    capacity: normalizeCapacity(offer.capacity),
+    color: normalizeProductFacet(offer.color),
+    variant: normalizeProductFacet(offer.variantDetails === undefined ? offer.variant : offer.variantDetails),
+  };
+}
+
+function conflictingFacets(left, right) {
+  const a = productFacets(left); const b = productFacets(right);
+  return Object.keys(a).filter((key) => a[key] && b[key] && a[key] !== b[key]);
+}
+
+function facetProfile(offer) {
+  const facets = productFacets(offer);
+  return Object.keys(facets).filter((key) => facets[key]).map((key) => `${key}:${facets[key]}`).join("|");
+}
+
+export function groupOffersByProduct(offers) {
+  const familyOrder = [];
+  const buckets = new Map();
+  const textGroups = new Map();
+  for (const offer of offers) {
+    const gtin = normalizeGTIN(offer.gtin);
+    if (gtin) {
+      if (!buckets.has(gtin)) { buckets.set(gtin, []); familyOrder.push({ type: "gtin", gtin }); }
+      buckets.get(gtin).push(offer);
+    } else {
+      const key = productKey(offer);
+      if (!textGroups.has(key)) {
+        const group = { key, offers: [], ambiguous: false };
+        textGroups.set(key, group);
+        familyOrder.push({ type: "text", group });
+      }
+      textGroups.get(key).offers.push(offer);
+    }
   }
-  return `text:${normalizeText(offer.brand)}|${model}|${variant}|${title}`;
+
+  const discrepancies = [];
+  const unresolved = [];
+  const groups = [];
+  for (const family of familyOrder) {
+    if (family.type === "text") { groups.push(family.group); continue; }
+    const gtin = family.gtin;
+    const ordered = [...buckets.get(gtin)].sort((a, b) => {
+      const aCount = Object.values(productFacets(a)).filter(Boolean).length;
+      const bCount = Object.values(productFacets(b)).filter(Boolean).length;
+      return bCount - aCount || facetProfile(a).localeCompare(facetProfile(b));
+    });
+    const variants = [];
+    for (const offer of ordered) {
+      const matches = variants.filter((group) => !group.ambiguous && group.offers.every((member) => conflictingFacets(member, offer).length === 0));
+      if (matches.length === 1) matches[0].offers.push(offer);
+      else if (matches.length > 1) {
+        const profile = facetProfile(offer);
+        let group = variants.find((candidate) => candidate.ambiguous && candidate.profile === profile);
+        if (!group) {
+          group = { key: `gtin:${gtin}|unresolved:${profile || "unknown"}`, offers: [], ambiguous: true, profile };
+          variants.push(group);
+          unresolved.push({ gtin, profile, offer });
+        }
+        group.offers.push(offer);
+      } else variants.push({ key: productKey(offer), offers: [offer], ambiguous: false });
+    }
+    const members = buckets.get(gtin);
+    for (let i = 0; i < members.length; i += 1) for (let j = i + 1; j < members.length; j += 1) {
+      const fields = conflictingFacets(members[i], members[j]);
+      if (fields.length) discrepancies.push({ gtin, fields, left: members[i], right: members[j] });
+    }
+    groups.push(...variants.map(({ profile: _profile, ...group }) => group));
+  }
+  return { groups, discrepancies, unresolved };
 }
 
 export function offerTotal(offer) {
