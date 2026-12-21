@@ -5,6 +5,7 @@ import { importCatalogCSV, mergeOffers, offerIdentity } from "../js/catalog/impo
 import { IMPORT_DTO_SCHEMA_VERSION } from "../js/catalog/schema.js";
 import { canonicalCatalogItemKey, canonicalProductKey, canonicalStoreKey, createVerifiedStoreAliasResolver } from "../js/catalog/identity.js";
 import { createShippingQuote, HISTORY_SCHEMA_VERSION } from "../js/catalog/history.js";
+import { offersWithActiveCatalogSupport } from "../js/catalog/reconciliation.js";
 import { formatEuro, groupOffersByProduct, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
 import { decodeCSVBuffer, parseCSV } from "../js/catalog/csv.js";
 
@@ -267,6 +268,182 @@ test("legacy flat shipping remains compatible while unknown shipping stays unkno
   assert.equal(result.priceObservations[0].shippingQuotes[0].amount, null);
   assert.equal(result.priceObservations[0].shippingQuotes[0].status, "unknown");
   assert.equal(offerTotal(result.offers[0]), null);
+});
+
+test("a valid full snapshot retires only absent items in its own catalog and preserves observations", () => {
+  const csv = (...ids) => "id,title,price,currency,shipping,store,url\n" + ids.map((id) => `${id},Producto ${id},10,EUR,2,Tienda ficticia,https://shop.example.test/${id}\n`).join("");
+  const base = { source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-1", feedMode: "full_snapshot" };
+  const first = importCatalogCSV(csv("item-1", "item-2"), { ...base, snapshotIntegrity: { expectedRowCount: 2 }, catalogImportId: "full-1", importStartedAt: "2026-03-01T10:00:00Z", importCompletedAt: "2026-03-01T10:01:00Z", observedAt: "2026-03-01T10:00:30Z", observationIdFactory: (() => { let id = 0; return () => `full-observation-${++id}`; })() });
+  const second = importCatalogCSV(csv("item-1"), {
+    ...base,
+    snapshotIntegrity: { expectedRowCount: 1 },
+    existing: first.offers,
+    existingCatalogItems: first.catalogItems,
+    existingPriceObservations: first.priceObservations,
+    existingCatalogImports: first.catalogImports,
+    catalogImportId: "full-2",
+    importStartedAt: "2026-03-02T10:00:00Z",
+    importCompletedAt: "2026-03-02T10:01:00Z",
+    observedAt: "2026-03-02T10:00:30Z",
+    observationIdFactory: () => "full-observation-3",
+  });
+  const retired = second.catalogItems.find((item) => item.sourceProductId === "item-2");
+  assert.equal(second.reconciliation.status, "applied");
+  assert.equal(second.reconciliation.retiredCatalogItemIds.length, 1);
+  assert.equal(retired.status, "inactive");
+  assert.equal(retired.retiredByImportId, "full-2");
+  assert.equal(second.priceObservations.length, 3);
+  assert.equal(second.catalogImports.length, 2);
+  assert.equal(second.catalogImports[1].rowsProcessed, 1);
+  assert.deepEqual(offersWithActiveCatalogSupport(mergeOffers(first.offers, second.offers), second.catalogItems).map((offer) => offer.sourceProductId), ["item-1"]);
+});
+
+test("empty, invalid and unexpectedly reduced full snapshots never retire catalog items", () => {
+  const csv = (...ids) => "id,title,price,currency,shipping,store,url\n" + ids.map((id) => `${id},Producto ${id},10,EUR,2,Tienda ficticia,https://shop.example.test/${id}\n`).join("");
+  const base = { source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-guard", feedMode: "full_snapshot" };
+  const initial = importCatalogCSV(csv("item-1", "item-2", "item-3", "item-4"), {
+    ...base,
+    snapshotIntegrity: { expectedRowCount: 4 },
+    catalogImportId: "guard-1",
+    observationIdFactory: (() => { let id = 0; return () => `guard-observation-${++id}`; })(),
+  });
+  const unverified = importCatalogCSV(csv("item-1"), {
+    ...base,
+    existing: initial.offers,
+    existingCatalogItems: initial.catalogItems,
+    existingPriceObservations: initial.priceObservations,
+    catalogImportId: "guard-unverified",
+    observationIdFactory: () => "guard-unverified-observation",
+  });
+  assert.equal(unverified.reconciliation.status, "blocked");
+  assert.ok(unverified.reconciliation.reasons.some((reason) => /confirmar la integridad/.test(reason)));
+  assert.equal(unverified.reconciliation.retiredCatalogItemIds.length, 0);
+  const empty = importCatalogCSV("", {
+    ...base,
+    snapshotIntegrity: { complete: true },
+    existing: initial.offers,
+    existingCatalogItems: initial.catalogItems,
+    existingPriceObservations: initial.priceObservations,
+    existingCatalogImports: initial.catalogImports,
+    catalogImportId: "guard-empty",
+  });
+  assert.equal(empty.reconciliation.status, "blocked");
+  assert.equal(empty.reconciliation.retiredCatalogItemIds.length, 0);
+  assert.equal(empty.catalogItems.filter((item) => item.status === "active").length, 4);
+
+  const missingScope = importCatalogCSV(csv("item-1"), {
+    source: "generic",
+    feedMode: "full_snapshot",
+    snapshotIntegrity: { expectedRowCount: 1 },
+    catalogImportId: "guard-missing-scope",
+  });
+  assert.equal(missingScope.reconciliation.status, "blocked");
+  assert.ok(missingScope.reconciliation.reasons.some((reason) => /ámbito completo/.test(reason)));
+
+  const lowVolume = importCatalogCSV(csv("item-1"), {
+    ...base,
+    snapshotIntegrity: { complete: true },
+    existing: initial.offers,
+    existingCatalogItems: initial.catalogItems,
+    existingPriceObservations: initial.priceObservations,
+    existingCatalogImports: initial.catalogImports,
+    catalogImportId: "guard-low-volume",
+    observationIdFactory: () => "guard-stale-observation",
+  });
+  assert.equal(lowVolume.reconciliation.status, "blocked");
+  assert.ok(lowVolume.reconciliation.reasons.some((reason) => /volumen cayó/.test(reason)));
+  assert.equal(lowVolume.reconciliation.retiredCatalogItemIds.length, 0);
+  assert.equal(lowVolume.catalogItems.filter((item) => item.status === "active").length, 4);
+
+  const partiallyRejected = importCatalogCSV(csv("item-1") + "item-5,Producto item-5,10,USD,2,Tienda ficticia,https://shop.example.test/item-5\n", {
+    ...base,
+    snapshotIntegrity: { complete: true },
+    existing: initial.offers,
+    existingCatalogItems: initial.catalogItems,
+    existingPriceObservations: initial.priceObservations,
+    catalogImportId: "guard-rejected-row",
+    observationIdFactory: () => "guard-rejected-observation",
+  });
+  assert.equal(partiallyRejected.reconciliation.status, "blocked");
+  assert.ok(partiallyRejected.reconciliation.reasons.some((reason) => /filas rechazadas/.test(reason)));
+  assert.equal(partiallyRejected.reconciliation.retiredCatalogItemIds.length, 0);
+
+  const wrongCount = importCatalogCSV(csv("item-1"), {
+    ...base,
+    existing: initial.offers,
+    existingCatalogItems: initial.catalogItems,
+    existingPriceObservations: initial.priceObservations,
+    catalogImportId: "guard-wrong-count",
+    snapshotIntegrity: { expectedRowCount: 2 },
+    observationIdFactory: () => "guard-count-observation",
+  });
+  assert.ok(wrongCount.reconciliation.reasons.some((reason) => /recuento esperado/.test(reason)));
+
+  assert.throws(() => importCatalogCSV("id,title,price,currency,store\nitem-1,Producto,10,EUR,Tienda,extra\n", { ...base, existingCatalogItems: initial.catalogItems }), /más columnas/);
+  assert.equal(initial.catalogItems.filter((item) => item.status === "active").length, 4);
+});
+
+test("delta feeds never retire absent items unless they include an explicit scoped deletion", () => {
+  const csv = (...ids) => "id,title,price,currency,shipping,store,url\n" + ids.map((id) => `${id},Producto ${id},10,EUR,2,Tienda ficticia,https://shop.example.test/${id}\n`).join("");
+  const base = { source: "generic", sourceProgramId: "program-1", sourceCatalogId: "delta-catalog" };
+  const initial = importCatalogCSV(csv("item-1", "item-2"), { ...base, catalogImportId: "delta-1" });
+  const update = importCatalogCSV(csv("item-1"), {
+    ...base,
+    existing: initial.offers,
+    existingCatalogItems: initial.catalogItems,
+    existingPriceObservations: initial.priceObservations,
+    existingCatalogImports: initial.catalogImports,
+    catalogImportId: "delta-2",
+  });
+  assert.equal(update.reconciliation.status, "not_applicable");
+  assert.equal(update.catalogItems.find((item) => item.sourceProductId === "item-2").status, "active");
+
+  const unscopedDelete = importCatalogCSV("", {
+    source: "generic",
+    existing: update.offers,
+    existingCatalogItems: update.catalogItems,
+    existingPriceObservations: update.priceObservations,
+    feedMode: "delta",
+    catalogImportId: "delta-unscoped",
+    deletions: [{ sourceProductId: "item-2" }],
+  });
+  assert.equal(unscopedDelete.reconciliation.status, "blocked");
+  assert.equal(unscopedDelete.catalogItems.find((item) => item.sourceProductId === "item-2").status, "active");
+
+  const removed = importCatalogCSV("", {
+    ...base,
+    existing: update.offers,
+    existingCatalogItems: update.catalogItems,
+    existingPriceObservations: update.priceObservations,
+    existingCatalogImports: update.catalogImports,
+    catalogImportId: "delta-3",
+    deletions: [{ sourceProductId: "item-2" }],
+  });
+  const item2 = removed.catalogItems.find((item) => item.sourceProductId === "item-2");
+  assert.equal(removed.reconciliation.status, "applied");
+  assert.equal(item2.status, "inactive");
+  assert.equal(item2.retirementReason, "explicit_delta_delete");
+  assert.deepEqual(removed.catalogImports.at(-1).deletedItemIds, ["item-2"]);
+  assert.equal(removed.priceObservations.length, 3);
+});
+
+test("a full snapshot cannot retire the same product's active support from another catalog", () => {
+  const csv = (...ids) => "id,title,model,capacity,price,currency,shipping,store,url,gtin\n" + ids.map((id) => `${id},Aurora 8,Aurora 8,128 GB,10,EUR,2,Tienda ficticia,https://shop.example.test/${id},4006381333931\n`).join("");
+  const catalogA = importCatalogCSV(csv("a-1", "a-2"), { source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-A", feedMode: "full_snapshot", snapshotIntegrity: { expectedRowCount: 2 }, catalogImportId: "support-a1" });
+  const catalogB = importCatalogCSV(csv("a-2"), {
+    source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-B", feedMode: "full_snapshot", snapshotIntegrity: { expectedRowCount: 1 }, catalogImportId: "support-b1",
+    existing: catalogA.offers, existingCatalogItems: catalogA.catalogItems, existingPriceObservations: catalogA.priceObservations, existingCatalogImports: catalogA.catalogImports,
+  });
+  const refreshA = importCatalogCSV(csv("a-1"), {
+    source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-A", feedMode: "full_snapshot", snapshotIntegrity: { expectedRowCount: 1 }, catalogImportId: "support-a2",
+    existing: mergeOffers(catalogA.offers, catalogB.offers), existingCatalogItems: catalogB.catalogItems, existingPriceObservations: catalogB.priceObservations, existingCatalogImports: catalogB.catalogImports,
+  });
+  const itemB = refreshA.catalogItems.find((item) => item.sourceCatalogId === "catalog-B" && item.sourceProductId === "a-2");
+  assert.equal(itemB.status, "active");
+  const active = offersWithActiveCatalogSupport(mergeOffers(mergeOffers(catalogA.offers, catalogB.offers), refreshA.offers), refreshA.catalogItems);
+  assert.equal(active.filter((offer) => offer.sourceProductId === "a-2").length, 1);
+  assert.deepEqual(new Set(active.map((offer) => offer.sourceCatalogId)), new Set(["catalog-A", "catalog-B"]));
+  assert.equal(groupOffersByProduct(active).groups.length, 1);
 });
 
 test("CSV parser detects delimiters, BOM, quoted delimiters and escaped quotes", () => {

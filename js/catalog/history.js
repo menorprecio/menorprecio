@@ -25,6 +25,7 @@ export const HISTORY_SCHEMA_VERSION = 1;
  * @property {?string} sourceUpdatedAt
  * @property {string} source
  * @property {string} sourceProductId
+ * @property {string} importId
  * @property {number} productPrice
  * @property {string} currency
  * @property {string} availability
@@ -38,6 +39,16 @@ export const HISTORY_SCHEMA_VERSION = 1;
  * @property {string} catalogItemKey
  * @property {string} productKey
  * @property {string} storeKey
+ * @property {string} source
+ * @property {string} sourceProgramId
+ * @property {string} sourceCatalogId
+ * @property {string} sourceProductId
+ * @property {"active"|"inactive"} status
+ * @property {string} firstSeenImportId
+ * @property {string} lastSeenImportId
+ * @property {?string} retiredAt
+ * @property {?string} retiredByImportId
+ * @property {?string} retirementReason
  * @property {string} currentObservationId
  */
 
@@ -77,7 +88,7 @@ export function createShippingQuote({ shippingQuoteId, amount = null, currency =
   });
 }
 
-export function createPriceObservation({ observationId, catalogItemId, offer, observedAt = null }) {
+export function createPriceObservation({ observationId, catalogItemId, offer, observedAt = null, importId = "" }) {
   const normalizedObservedAt = observedAt ? normalizeDate(observedAt) : null;
   if (observedAt && !normalizedObservedAt) throw new Error("La fecha de observación no es válida.");
   const quote = createShippingQuote({
@@ -97,6 +108,7 @@ export function createPriceObservation({ observationId, catalogItemId, offer, ob
     sourceUpdatedAt: offer.updatedAt || null,
     source: offer.source,
     sourceProductId: offer.sourceProductId,
+    importId,
     productPrice: offer.price,
     currency: offer.currency,
     availability: offer.availability,
@@ -128,6 +140,9 @@ function offerFromCurrentObservation(offer, item, observation) {
     ...offer,
     catalogItemId: item.catalogItemId,
     currentObservationId: item.currentObservationId,
+    catalogItemStatus: item.status || "active",
+    firstSeenImportId: item.firstSeenImportId || "",
+    lastSeenImportId: item.lastSeenImportId || "",
     observedAt: observation.observedAt,
     price: observation.productPrice,
     currency: observation.currency,
@@ -151,6 +166,7 @@ export function recordCatalogObservations(offers, {
   existingPriceObservations = [],
   existingOffers = [],
   observedAt = new Date().toISOString(),
+  importId = "",
   observationIdFactory = createObservationId,
 } = {}) {
   const observationById = new Map(existingPriceObservations.map((observation) => [observation.observationId, observation]));
@@ -166,6 +182,7 @@ export function recordCatalogObservations(offers, {
           catalogItemId,
           offer,
           observedAt: offer.observedAt || null,
+          importId: offer.lastSeenImportId || "",
         }));
       }
       itemById.set(catalogItemId, Object.freeze({
@@ -174,6 +191,16 @@ export function recordCatalogObservations(offers, {
         catalogItemKey: offer.catalogItemKey || "",
         productKey: offer.productKey,
         storeKey: offer.storeKey,
+        source: offer.source,
+        sourceProgramId: offer.sourceProgramId || "",
+        sourceCatalogId: offer.sourceCatalogId || "",
+        sourceProductId: offer.sourceProductId || "",
+        status: "active",
+        firstSeenImportId: offer.firstSeenImportId || offer.lastSeenImportId || "",
+        lastSeenImportId: offer.lastSeenImportId || "",
+        retiredAt: null,
+        retiredByImportId: null,
+        retirementReason: null,
         currentObservationId: offer.currentObservationId,
       }));
     }
@@ -188,22 +215,34 @@ export function recordCatalogObservations(offers, {
     if (typeof observationId !== "string" || !observationId || observationById.has(observationId)) {
       throw new Error("El generador produjo un ID de observación vacío o repetido.");
     }
-    const observation = createPriceObservation({ observationId, catalogItemId, offer, observedAt });
+    const observation = createPriceObservation({ observationId, catalogItemId, offer, observedAt, importId });
     observationById.set(observation.observationId, observation);
     appended.push(observation);
 
-    if (!item || !currentObservation || newerObservation(observation, currentObservation)) {
-      item = Object.freeze({
-        schemaVersion: HISTORY_SCHEMA_VERSION,
-        catalogItemId,
-        catalogItemKey: offer.catalogItemKey || "",
-        productKey: offer.productKey,
-        storeKey: offer.storeKey,
-        currentObservationId: observation.observationId,
-      });
-      itemById.set(catalogItemId, item);
-      currentObservation = observation;
-    }
+    const currentObservationId = !item || !currentObservation || newerObservation(observation, currentObservation)
+      ? observation.observationId
+      : item.currentObservationId;
+    if (currentObservationId === observation.observationId) currentObservation = observation;
+    item = Object.freeze({
+      ...(item ?? {}),
+      schemaVersion: HISTORY_SCHEMA_VERSION,
+      catalogItemId,
+      catalogItemKey: offer.catalogItemKey || "",
+      productKey: offer.productKey,
+      storeKey: offer.storeKey,
+      source: offer.source,
+      sourceProgramId: offer.sourceProgramId || "",
+      sourceCatalogId: offer.sourceCatalogId || "",
+      sourceProductId: offer.sourceProductId || "",
+      status: "active",
+      firstSeenImportId: item?.firstSeenImportId || importId,
+      lastSeenImportId: importId,
+      retiredAt: null,
+      retiredByImportId: null,
+      retirementReason: null,
+      currentObservationId,
+    });
+    itemById.set(catalogItemId, item);
     return offerFromCurrentObservation(offer, item, currentObservation);
   });
 

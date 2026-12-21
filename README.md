@@ -44,6 +44,16 @@ Cada `ShippingQuote` conserva importe, moneda, destino, método y compra mínima
 
 El historial vive en memoria durante la sesión de la página. GitHub Pages no ofrece almacenamiento persistente para este modelo y una recarga lo vacía; la base de datos, el backend y las actualizaciones automáticas quedan para fases posteriores.
 
+## Conciliación de feeds
+
+`importCatalogCSV()` e `importCatalogRows()` aceptan `feedMode: "delta" | "full_snapshot"`; el valor predeterminado es `delta`, que nunca retira artículos por ausencia. Un delta solo retira IDs incluidos expresamente en `deletions`, y requiere red, programa y catálogo identificados.
+
+Un `full_snapshot` solo retira artículos ausentes si tiene ámbito completo, filas válidas no vacías, ningún rechazo y todos los artículos tienen ID externo. Además, debe pasar `snapshotIntegrity.expectedRowCount` con recuento exacto, o incluir `snapshotIntegrity.complete: true` como confirmación explícita de completitud. Si el número de artículos cae por debajo del 50 % del volumen activo previo, se bloquea por defecto; `allowVolumeDrop: true` permite al llamador aceptar una reducción legítima después de verificarla.
+
+Las bajas marcan el `CatalogItem` como inactivo, conservan las observaciones y guardan el ID y motivo de importación en el registro `CatalogImport`. La interfaz oculta una oferta solo si no queda un `CatalogItem` activo que la respalde desde otro catálogo. La interfaz actual importa en modo delta; seleccionar snapshots y proporcionar sus metadatos de integridad queda reservado al llamador del importador.
+
+Un CSV que parsea correctamente pero fue truncado en un límite de fila no se puede reconocer solo por su contenido. Para permitir bajas seguras, el llamador debe aportar un recuento esperado fiable o confirmar la completitud tras validar el archivo en origen. El umbral del 50 % protege contra caídas abruptas, pero no sustituye un manifiesto.
+
 ## Estructura
 
 - `js/catalog/csv.js`: lectura CSV UTF-8 estricta con BOM, comillas escapadas y delimitadores coma, punto y coma, tabulador o barra vertical.

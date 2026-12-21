@@ -3,6 +3,7 @@ import { detectSource, mapCatalogRow } from "./adapters.js";
 import { createCatalogImportDTO } from "./schema.js";
 import { canonicalCatalogItemKey, canonicalOfferIdentity, canonicalProductKey, canonicalStoreKey, createVerifiedStoreAliasResolver, incompatibleProductFields } from "./identity.js";
 import { recordCatalogObservations } from "./history.js";
+import { createCatalogImportId, FEED_MODES, reconcileCatalog } from "./reconciliation.js";
 import { groupOffersByProduct, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount } from "./normalize.js";
 
 export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler", "admitad"]);
@@ -95,8 +96,9 @@ export function mergeOffers(existing, incoming) {
   return [...merged.values()];
 }
 
-export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [], existingCatalogItems = [], existingPriceObservations = [], observedAt = new Date().toISOString(), observationIdFactory } = {}) {
+export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [], existingCatalogItems = [], existingPriceObservations = [], existingCatalogImports = [], observedAt = new Date().toISOString(), observationIdFactory, feedMode = "delta", deletions = [], snapshotIntegrity = {}, catalogImportId = createCatalogImportId(), importStartedAt = new Date().toISOString(), importCompletedAt = new Date().toISOString() } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
+  if (!FEED_MODES.includes(feedMode)) throw new Error(`Modo de feed desconocido: ${feedMode}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const inferredHeaders = headers.length ? headers : [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const selectedSource = detectSource(inferredHeaders, source);
@@ -131,14 +133,30 @@ export function importCatalogRows(rows, { source = "generic", existing = [], hea
   const previous = new Set(existing.map(offerIdentity));
   duplicates += accepted.filter((offer) => previous.has(offerIdentity(offer))).length;
   const grouping = groupOffersByProduct([...existing, ...accepted]);
-  const history = recordCatalogObservations(accepted, { existingCatalogItems, existingPriceObservations, existingOffers: existing, observedAt, observationIdFactory });
-  return createCatalogImportDTO({ source: selectedSource, offers: history.offers, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved, identityConflicts, catalogItems: history.catalogItems, priceObservations: history.priceObservations, newObservations: history.newObservations });
+  const history = recordCatalogObservations(accepted, { existingCatalogItems, existingPriceObservations, existingOffers: existing, observedAt, importId: catalogImportId, observationIdFactory });
+  const baselineItems = existingCatalogItems.length ? existingCatalogItems : history.catalogItems.filter((item) => item.firstSeenImportId !== catalogImportId);
+  const lifecycle = reconcileCatalog({
+    feedMode,
+    scope: { source: selectedSource, sourceProgramId, sourceCatalogId },
+    catalogItems: history.catalogItems,
+    existingCatalogItems: baselineItems,
+    acceptedOffers: history.offers,
+    deletions,
+    rejected,
+    rowsProcessed: rows.length,
+    snapshotIntegrity,
+    importId: catalogImportId,
+    startedAt: importStartedAt,
+    completedAt: importCompletedAt,
+    priorCatalogImports: existingCatalogImports,
+  });
+  return createCatalogImportDTO({ source: selectedSource, offers: history.offers, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved, identityConflicts, catalogItems: lifecycle.catalogItems, priceObservations: history.priceObservations, newObservations: history.newObservations, catalogImports: lifecycle.catalogImports, importRecord: lifecycle.importRecord, reconciliation: lifecycle.reconciliation });
 }
 
-export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [], existingCatalogItems = [], existingPriceObservations = [], observedAt = new Date().toISOString(), observationIdFactory } = {}) {
+export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [], existingCatalogItems = [], existingPriceObservations = [], existingCatalogImports = [], observedAt = new Date().toISOString(), observationIdFactory, feedMode = "delta", deletions = [], snapshotIntegrity = {}, catalogImportId = createCatalogImportId(), importStartedAt = new Date().toISOString(), importCompletedAt = new Date().toISOString() } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
+  if (!FEED_MODES.includes(feedMode)) throw new Error(`Modo de feed desconocido: ${feedMode}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const parsed = parseCSV(text, delimiter);
-  if (!parsed.headers.length) return createCatalogImportDTO({ source: source === "auto" ? "generic" : source, delimiter: parsed.delimiter });
-  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, verifiedStoreAliases, existingCatalogItems, existingPriceObservations, observedAt, observationIdFactory }), delimiter: parsed.delimiter };
+  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, verifiedStoreAliases, existingCatalogItems, existingPriceObservations, existingCatalogImports, observedAt, observationIdFactory, feedMode, deletions, snapshotIntegrity, catalogImportId, importStartedAt, importCompletedAt }), delimiter: parsed.delimiter };
 }

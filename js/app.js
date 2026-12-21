@@ -2,10 +2,12 @@ import { DEMO_ROWS } from "./catalog/demo.js";
 import { importCatalogCSV, importCatalogRows, mergeOffers } from "./catalog/importer.js";
 import { formatEuro, groupOffersByProduct, offerTotal, parseAmount, sortOffersByTotal } from "./catalog/normalize.js";
 import { decodeCSVBuffer } from "./catalog/csv.js";
+import { offersWithActiveCatalogSupport } from "./catalog/reconciliation.js";
 
 let offers = [];
 let catalogItems = [];
 let priceObservations = [];
+let catalogImports = [];
 const $ = (id) => document.getElementById(id);
 const money = formatEuro;
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -15,10 +17,11 @@ const safeUrl = (value) => {
 };
 
 function render(query = "") {
-  const groups = new Map(groupOffersByProduct(offers).groups.map((group) => [group.key, group.offers]));
+  const visibleOffers = offersWithActiveCatalogSupport(offers, catalogItems);
+  const groups = new Map(groupOffersByProduct(visibleOffers).groups.map((group) => [group.key, group.offers]));
   $("countProducts").textContent = groups.size;
-  $("countOffers").textContent = offers.length;
-  $("countStores").textContent = new Set(offers.map((offer) => offer.store)).size;
+  $("countOffers").textContent = visibleOffers.length;
+  $("countStores").textContent = new Set(visibleOffers.map((offer) => offer.store)).size;
 
   const normalizedQuery = String(query).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
   const matches = [...groups.entries()].filter(([key, entries]) => !normalizedQuery ||
@@ -63,12 +66,13 @@ function setStatus(message, error = false) {
 }
 
 function reportImport(result, label) {
+  catalogItems = result.catalogItems ?? catalogItems;
+  priceObservations = result.priceObservations ?? priceObservations;
+  catalogImports = result.catalogImports ?? catalogImports;
   if (!result.offers.length && !result.rejected.length) {
     setStatus("El CSV no contiene filas de datos.", true);
     return;
   }
-  catalogItems = result.catalogItems ?? catalogItems;
-  priceObservations = result.priceObservations ?? priceObservations;
   offers = mergeOffers(offers, result.offers);
   render($("q").value);
   const parts = [`${result.offers.length} ofertas válidas de ${label}`];
@@ -85,6 +89,9 @@ function reportImport(result, label) {
     const count = result.identityConflicts.length;
     parts.push(`${count} ${count === 1 ? "conflicto" : "conflictos"} de identidad externa; se conservó la identidad anterior`);
   }
+  if (result.reconciliation?.retiredCatalogItemIds?.length) {
+    parts.push(`${result.reconciliation.retiredCatalogItemIds.length} artículos retirados según el feed`);
+  }
   if (result.rejected.length) parts.push(`${result.rejected.length} filas descartadas`);
   const examples = result.rejected.length ? ` Ejemplos: ${result.rejected.slice(0, 2).join("; ")}.` : "";
   setStatus(`${parts.join(" · ")}. Adaptador: ${result.source}.${examples}`, result.offers.length === 0);
@@ -93,7 +100,7 @@ function reportImport(result, label) {
 $("csv").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  try { reportImport(importCatalogCSV(decodeCSVBuffer(await file.arrayBuffer()), { existing: offers, existingCatalogItems: catalogItems, existingPriceObservations: priceObservations, defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }), file.name); }
+  try { reportImport(importCatalogCSV(decodeCSVBuffer(await file.arrayBuffer()), { existing: offers, existingCatalogItems: catalogItems, existingPriceObservations: priceObservations, existingCatalogImports: catalogImports, feedMode: "delta", defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }), file.name); }
   catch (error) { setStatus(`No se pudo importar el CSV: ${error.message}`, true); }
   event.target.value = "";
 });
@@ -103,10 +110,11 @@ $("sampleBtn").onclick = () => {
   offers = result.offers;
   catalogItems = result.catalogItems;
   priceObservations = result.priceObservations;
+  catalogImports = result.catalogImports;
   render($("q").value);
   setStatus("Catálogo de demostración ficticio cargado. No contiene precios ni comercios reales.");
 };
-$("clearBtn").onclick = () => { offers = []; catalogItems = []; priceObservations = []; render(); setStatus("Catálogo vacío."); };
+$("clearBtn").onclick = () => { offers = []; catalogItems = []; priceObservations = []; catalogImports = []; render(); setStatus("Catálogo vacío."); };
 function search() {
   const query = $("q").value.trim();
   render(query);

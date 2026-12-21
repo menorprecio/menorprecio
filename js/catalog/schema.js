@@ -30,6 +30,9 @@ export const IMPORT_DTO_SCHEMA_VERSION = 1;
  * @property {string} store
  * @property {string} [storeKey]
  * @property {string} [catalogItemKey]
+ * @property {string} [catalogItemId]
+ * @property {string} [currentObservationId]
+ * @property {"active"|"inactive"} [catalogItemStatus]
  * @property {"resolved"|"provisional"|"unavailable"} [catalogItemIdentityStatus]
  * @property {string} url
  * @property {?string} updatedAt
@@ -49,7 +52,30 @@ export const IMPORT_DTO_SCHEMA_VERSION = 1;
  * @property {object[]} catalogItems
  * @property {object[]} priceObservations
  * @property {object[]} newObservations
+ * @property {object[]} catalogImports
+ * @property {object} [importRecord]
+ * @property {object} [reconciliation]
  * @property {?string} delimiter
+ */
+
+/**
+ * @typedef {object} CatalogImportRecord
+ * @property {1} schemaVersion
+ * @property {string} importId
+ * @property {"delta"|"full_snapshot"} feedMode
+ * @property {string} source
+ * @property {string} sourceProgramId
+ * @property {string} sourceCatalogId
+ * @property {string} startedAt
+ * @property {string} completedAt
+ * @property {number} rowsProcessed
+ * @property {number} acceptedRows
+ * @property {string[]} rejectionReasons
+ * @property {object[]} deletionInstructions
+ * @property {string[]} deletedItemIds
+ * @property {string[]} retiredCatalogItemIds
+ * @property {string} reconciliationStatus
+ * @property {string[]} reconciliationReasons
  */
 
 /** Adds contract version metadata without changing any normalized offer values. */
@@ -58,7 +84,7 @@ export function createNormalizedOfferDTO(offer) {
 }
 
 /** Creates the stable, versioned result envelope returned by catalog imports. */
-export function createCatalogImportDTO({ source, offers = [], rejected = [], duplicates = 0, discrepancies = [], unresolved = [], identityConflicts = [], catalogItems = [], priceObservations = [], newObservations = [], delimiter = null }) {
+export function createCatalogImportDTO({ source, offers = [], rejected = [], duplicates = 0, discrepancies = [], unresolved = [], identityConflicts = [], catalogItems = [], priceObservations = [], newObservations = [], catalogImports = [], importRecord = undefined, reconciliation = undefined, delimiter = null }) {
   return {
     schemaVersion: IMPORT_DTO_SCHEMA_VERSION,
     source,
@@ -71,6 +97,9 @@ export function createCatalogImportDTO({ source, offers = [], rejected = [], dup
     catalogItems,
     priceObservations,
     newObservations,
+    catalogImports,
+    importRecord,
+    reconciliation,
     delimiter,
   };
 }
