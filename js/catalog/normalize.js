@@ -161,6 +161,10 @@ function conflictingFacets(left, right) {
   return Object.keys(a).filter((key) => a[key] && b[key] && a[key] !== b[key]);
 }
 
+export function productFacetConflicts(left, right) {
+  return conflictingFacets(left, right);
+}
+
 function facetProfile(offer) {
   const facets = productFacets(offer);
   return Object.keys(facets).filter((key) => facets[key]).map((key) => `${key}:${facets[key]}`).join("|");

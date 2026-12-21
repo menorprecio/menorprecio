@@ -1,7 +1,8 @@
 import { parseCSV } from "./csv.js";
 import { detectSource, mapCatalogRow } from "./adapters.js";
 import { createCatalogImportDTO } from "./schema.js";
-import { groupOffersByProduct, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount, productKey } from "./normalize.js";
+import { canonicalCatalogItemKey, canonicalOfferIdentity, canonicalProductKey, canonicalStoreKey, createVerifiedStoreAliasResolver, incompatibleProductFields } from "./identity.js";
+import { groupOffersByProduct, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount } from "./normalize.js";
 
 export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler", "admitad"]);
 
@@ -15,7 +16,7 @@ function inferCurrencyFromPrice(value) {
   return "";
 }
 
-function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback) {
+function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, storeResolver) {
   const mapped = mapCatalogRow(row, source);
   const errors = [];
   const price = parseAmount(mapped.price);
@@ -40,6 +41,8 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback) 
   const offer = {
     source,
     sourceProductId: String(mapped.sourceProductId ?? "").trim(),
+    sourceProgramId: String(sourceProgramId ?? "").trim(),
+    sourceCatalogId: String(sourceCatalogId ?? "").trim(),
     title: mapped.title,
     brand: mapped.brand,
     model: mapped.model,
@@ -55,24 +58,24 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback) 
     availability: normalizeAvailability(mapped.availability),
     image,
     store,
+    storeKey: storeResolver(store),
     url,
     updatedAt: normalizeDate(mapped.updatedAt),
   };
-  offer.productKey = productKey(offer);
+  offer.productKey = canonicalProductKey(offer);
+  offer.catalogItemKey = canonicalCatalogItemKey({
+    source: offer.source,
+    storeKey: offer.storeKey,
+    sourceProgramId: offer.sourceProgramId,
+    sourceCatalogId: offer.sourceCatalogId,
+    sourceProductId: offer.sourceProductId,
+  });
+  offer.catalogItemIdentityStatus = !offer.sourceProductId ? "unavailable" : offer.catalogItemKey ? "resolved" : "provisional";
   return { offer: errors.length ? null : offer, errors: errors.map((message) => `fila ${rowNumber}: ${message}`) };
 }
 
 export function offerIdentity(offer) {
-  const store = String(offer.store ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (offer.sourceProductId) return `${offer.source}|${store}|id:${offer.sourceProductId}`;
-  if (offer.url) {
-    const url = new URL(offer.url);
-    for (const key of [...url.searchParams.keys()]) if (/^(utm_|awc$|clickref$|zanpid$)/i.test(key)) url.searchParams.delete(key);
-    url.hash = "";
-    url.searchParams.sort();
-    return `${offer.source}|${store}|url:${url.href}`;
-  }
-  return `${offer.source}|${store}|${offer.productKey}`;
+  return canonicalOfferIdentity(offer);
 }
 
 export function mergeOffers(existing, incoming) {
@@ -81,18 +84,30 @@ export function mergeOffers(existing, incoming) {
   return [...merged.values()];
 }
 
-export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "", storeFallback = "" } = {}) {
+export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [] } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const inferredHeaders = headers.length ? headers : [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const selectedSource = detectSource(inferredHeaders, source);
+  const storeResolver = createVerifiedStoreAliasResolver(verifiedStoreAliases);
   const accepted = [];
   const rejected = [];
+  const identityConflicts = [];
   const identities = new Map();
   let duplicates = 0;
   rows.forEach((row, index) => {
-    const result = canonicalOffer(row, selectedSource, index + 2, defaultCurrency, storeFallback);
+    const result = canonicalOffer(row, selectedSource, index + 2, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, storeResolver);
     if (!result.offer) { rejected.push(...result.errors); return; }
+    const persistentMatch = result.offer.catalogItemKey && existing.find((offer) => offer.catalogItemKey === result.offer.catalogItemKey);
+    const previous = persistentMatch || (result.offer.catalogItemKey && accepted.find((offer) => offer.catalogItemKey === result.offer.catalogItemKey));
+    if (previous) {
+      const fields = incompatibleProductFields(previous, result.offer);
+      if (fields.length) {
+        identityConflicts.push({ source: selectedSource, catalogItemKey: result.offer.catalogItemKey, sourceProductId: result.offer.sourceProductId, fields, previous, incoming: result.offer });
+        rejected.push(`fila ${index + 2}: conflicto de identidad para el ID externo ${result.offer.sourceProductId}; se conservó la identidad anterior`);
+        return;
+      }
+    }
     const identity = offerIdentity(result.offer);
     if (identities.has(identity)) {
       duplicates += 1;
@@ -105,13 +120,13 @@ export function importCatalogRows(rows, { source = "generic", existing = [], hea
   const previous = new Set(existing.map(offerIdentity));
   duplicates += accepted.filter((offer) => previous.has(offerIdentity(offer))).length;
   const grouping = groupOffersByProduct([...existing, ...accepted]);
-  return createCatalogImportDTO({ source: selectedSource, offers: accepted, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved });
+  return createCatalogImportDTO({ source: selectedSource, offers: accepted, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved, identityConflicts });
 }
 
-export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "" } = {}) {
+export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [] } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const parsed = parseCSV(text, delimiter);
   if (!parsed.headers.length) return createCatalogImportDTO({ source: source === "auto" ? "generic" : source, delimiter: parsed.delimiter });
-  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback }), delimiter: parsed.delimiter };
+  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, verifiedStoreAliases }), delimiter: parsed.delimiter };
 }

@@ -6,6 +6,8 @@ export const IMPORT_DTO_SCHEMA_VERSION = 1;
  * @property {1} schemaVersion
  * @property {string} source
  * @property {string} sourceProductId
+ * @property {string} [sourceProgramId]
+ * @property {string} [sourceCatalogId]
  * @property {string} title
  * @property {string} brand
  * @property {string} model
@@ -21,6 +23,9 @@ export const IMPORT_DTO_SCHEMA_VERSION = 1;
  * @property {string} availability
  * @property {string} image
  * @property {string} store
+ * @property {string} [storeKey]
+ * @property {string} [catalogItemKey]
+ * @property {"resolved"|"provisional"|"unavailable"} [catalogItemIdentityStatus]
  * @property {string} url
  * @property {?string} updatedAt
  * @property {string} productKey
@@ -35,6 +40,7 @@ export const IMPORT_DTO_SCHEMA_VERSION = 1;
  * @property {number} duplicates
  * @property {object[]} discrepancies
  * @property {object[]} unresolved
+ * @property {object[]} identityConflicts
  * @property {?string} delimiter
  */
 
@@ -44,7 +50,7 @@ export function createNormalizedOfferDTO(offer) {
 }
 
 /** Creates the stable, versioned result envelope returned by catalog imports. */
-export function createCatalogImportDTO({ source, offers = [], rejected = [], duplicates = 0, discrepancies = [], unresolved = [], delimiter = null }) {
+export function createCatalogImportDTO({ source, offers = [], rejected = [], duplicates = 0, discrepancies = [], unresolved = [], identityConflicts = [], delimiter = null }) {
   return {
     schemaVersion: IMPORT_DTO_SCHEMA_VERSION,
     source,
@@ -53,6 +59,7 @@ export function createCatalogImportDTO({ source, offers = [], rejected = [], dup
     duplicates,
     discrepancies,
     unresolved,
+    identityConflicts,
     delimiter,
   };
 }

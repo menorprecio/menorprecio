@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { importCatalogCSV, mergeOffers, offerIdentity } from "../js/catalog/importer.js";
 import { IMPORT_DTO_SCHEMA_VERSION } from "../js/catalog/schema.js";
+import { canonicalCatalogItemKey, canonicalProductKey, canonicalStoreKey, createVerifiedStoreAliasResolver } from "../js/catalog/identity.js";
 import { formatEuro, groupOffersByProduct, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
 import { decodeCSVBuffer, parseCSV } from "../js/catalog/csv.js";
 
@@ -37,6 +38,92 @@ test("versioned import DTO keeps the legacy contract for all four importer sourc
   const empty = importCatalogCSV("");
   assert.equal(empty.schemaVersion, IMPORT_DTO_SCHEMA_VERSION);
   assert.deepEqual(empty.offers, []);
+});
+
+test("canonical store and product keys are deterministic and use exact normalized identities", () => {
+  assert.equal(canonicalStoreKey("  TIENDA Ágil, S.L. "), canonicalStoreKey("Tienda agil s l"));
+  assert.notEqual(canonicalStoreKey("Tienda Norte"), canonicalStoreKey("Tienda Sur"));
+  assert.equal(canonicalStoreKey(""), "");
+  assert.equal(
+    canonicalProductKey({ gtin: "4006381333931", model: "Aurora 8", capacity: "128 GB" }),
+    canonicalProductKey({ gtin: "4006381333931", model: "Aurora 8", capacity: "128GB" }),
+  );
+  assert.notEqual(
+    canonicalProductKey({ gtin: "4006381333931", model: "Aurora 8", capacity: "128 GB" }),
+    canonicalProductKey({ gtin: "4006381333931", model: "Aurora 8", capacity: "256 GB" }),
+  );
+});
+
+test("external catalog item identity is namespaced by network, store, program, catalog and source ID", () => {
+  const base = { source: "awin", storeKey: canonicalStoreKey("Tienda ficticia"), sourceProgramId: "program:1", sourceCatalogId: "catalog:2", sourceProductId: "item:3" };
+  const key = canonicalCatalogItemKey(base);
+  assert.equal(key, canonicalCatalogItemKey({ ...base }));
+  assert.notEqual(key, canonicalCatalogItemKey({ ...base, source: "admitad" }));
+  assert.notEqual(key, canonicalCatalogItemKey({ ...base, sourceProgramId: "program:2" }));
+  assert.notEqual(key, canonicalCatalogItemKey({ ...base, sourceCatalogId: "catalog:3" }));
+  assert.notEqual(key, canonicalCatalogItemKey({ ...base, sourceProductId: "item:4" }));
+  assert.notEqual(
+    canonicalCatalogItemKey({ ...base, sourceProgramId: "a|b", sourceCatalogId: "c" }),
+    canonicalCatalogItemKey({ ...base, sourceProgramId: "a", sourceCatalogId: "b|c" }),
+  );
+  assert.equal(canonicalCatalogItemKey({ ...base, sourceProductId: " " }), "");
+  assert.equal(canonicalCatalogItemKey({ ...base, sourceProgramId: "" }), "");
+  assert.equal(canonicalCatalogItemKey({ ...base, sourceCatalogId: "" }), "");
+});
+
+test("import contexts scope external IDs without changing cross-network product identity", () => {
+  const header = "id,title,model,capacity,price,currency,store,gtin\n";
+  const row = "item-1,Aurora 8,Aurora 8,128 GB,10,EUR,Tienda ficticia,4006381333931\n";
+  const awin = importCatalogCSV(header + row, { source: "generic", sourceProgramId: "p1", sourceCatalogId: "c1" }).offers[0];
+  const admitad = importCatalogCSV(header + row, { source: "admitad", sourceProgramId: "p2", sourceCatalogId: "c2" }).offers[0];
+  assert.equal(awin.storeKey, admitad.storeKey);
+  assert.equal(awin.productKey, admitad.productKey);
+  assert.notEqual(awin.catalogItemKey, admitad.catalogItemKey);
+  assert.notEqual(offerIdentity(awin), offerIdentity(admitad));
+  assert.equal(awin.sourceProgramId, "p1");
+  assert.equal(awin.sourceCatalogId, "c1");
+
+  const updated = importCatalogCSV(header + row, { source: "generic", sourceProgramId: "p1", sourceCatalogId: "c1", existing: [awin] });
+  assert.equal(updated.duplicates, 1);
+});
+
+test("unknown catalog scope does not create a persistent external identity or deduplicate by source ID", () => {
+  const csv = (title, url) => `id,title,price,currency,store,url\nitem-42,${title},10,EUR,Tienda ficticia,${url}\n`;
+  const first = importCatalogCSV(csv("Producto uno", "https://shop.example.test/one"), { source: "generic" });
+  const second = importCatalogCSV(csv("Producto dos", "https://shop.example.test/two"), { source: "generic", existing: first.offers });
+  assert.equal(first.offers[0].catalogItemKey, "");
+  assert.equal(first.offers[0].catalogItemIdentityStatus, "provisional");
+  assert.equal(second.offers[0].catalogItemKey, "");
+  assert.equal(second.duplicates, 0);
+  assert.equal(second.offers.length, 1);
+});
+
+test("verified store aliases unify only explicitly configured names", () => {
+  const resolve = createVerifiedStoreAliasResolver([{ alias: "Amazon.es", canonicalName: "Amazon" }]);
+  assert.equal(resolve("Amazon.es"), resolve("Amazon"));
+  assert.notEqual(canonicalStoreKey("Amazon.es"), canonicalStoreKey("Amazon"));
+  assert.throws(() => createVerifiedStoreAliasResolver([
+    { alias: "Amazon.es", canonicalName: "Amazon" },
+    { alias: "Amazon.es", canonicalName: "Otra tienda" },
+  ]), /más de una identidad/);
+
+  const csv = "title,price,currency,store\nProducto ficticio,10,EUR,Amazon.es\n";
+  const imported = importCatalogCSV(csv, { verifiedStoreAliases: [{ alias: "Amazon.es", canonicalName: "Amazon" }] });
+  assert.equal(imported.offers[0].storeKey, canonicalStoreKey("Amazon"));
+});
+
+test("incompatible product under the same scoped external ID is recorded and does not replace the previous offer", () => {
+  const header = "offer_id,title,model,capacity,color,price,currency,store,gtin\n";
+  const options = { source: "admitad", sourceProgramId: "program-1", sourceCatalogId: "catalog-1" };
+  const previous = importCatalogCSV(header + "item-42,Aurora 128,Aurora 8,128 GB,Negro,10,EUR,Tienda ficticia,4006381333931\n", options);
+  const incoming = importCatalogCSV(header + "item-42,Aurora 256,Aurora 8,256 GB,Negro,9,EUR,Tienda ficticia,4006381333931\n", { ...options, existing: previous.offers });
+  assert.equal(incoming.offers.length, 0);
+  assert.equal(incoming.identityConflicts.length, 1);
+  assert.ok(incoming.identityConflicts[0].fields.includes("capacity"));
+  assert.match(incoming.rejected[0], /conflicto de identidad/);
+  const merged = mergeOffers(previous.offers, incoming.offers);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].capacity, "128 GB");
 });
 
 test("CSV parser detects delimiters, BOM, quoted delimiters and escaped quotes", () => {

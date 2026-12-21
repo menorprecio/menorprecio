@@ -77,6 +77,10 @@ function reportImport(result, label) {
     const count = result.unresolved.length;
     parts.push(`${count} ${count === 1 ? "oferta" : "ofertas"} con GTIN ambiguo ${count === 1 ? "separada" : "separadas"} por falta de atributos suficientes`);
   }
+  if (result.identityConflicts?.length) {
+    const count = result.identityConflicts.length;
+    parts.push(`${count} ${count === 1 ? "conflicto" : "conflictos"} de identidad externa; se conservó la identidad anterior`);
+  }
   if (result.rejected.length) parts.push(`${result.rejected.length} filas descartadas`);
   const examples = result.rejected.length ? ` Ejemplos: ${result.rejected.slice(0, 2).join("; ")}.` : "";
   setStatus(`${parts.join(" · ")}. Adaptador: ${result.source}.${examples}`, result.offers.length === 0);

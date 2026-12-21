@@ -18,9 +18,9 @@ Los adaptadores comparten el mismo contrato canónico y están registrados media
 
 MenorPrecio admite exclusivamente ofertas en **EUR (€)**. Las ofertas en USD, GBP u otra moneda, y las que tengan una moneda ambigua o contradictoria, se descartan con motivo y no aparecen en los resultados. Si el CSV no trae moneda, se rechaza por defecto: quien importa debe seleccionar **Confirmar EUR (€)** solo cuando conozca que el feed o programa está configurado en euros. Esta confirmación no permite importar una moneda extranjera declarada ni un símbolo de precio contradictorio. Awin puede usar la moneda configurada en el programa cuando el campo de moneda está vacío; TradeDoubler también puede entregar el precio en la moneda de su programa de afiliación, así que hay que verificar la configuración antes de confirmar EUR.
 
-La forma canónica de una oferta normalizada es:
+El importador devuelve un DTO con `schemaVersion: 1`. Las ofertas mantienen los campos normalizados existentes y añaden claves deterministas de identidad:
 
-`source, sourceProductId, title, brand, model, gtin, variant, price, currency, shipping, shippingStatus, availability, image, store, url, updatedAt, productKey`
+`source, sourceProductId, sourceProgramId, sourceCatalogId, title, brand, model, gtin, variant, price, currency, shipping, shippingStatus, availability, image, store, storeKey, url, updatedAt, productKey, catalogItemKey`
 
 - Los GTIN/EAN/UPC se validan con dígito de control antes de usarlos para agrupar.
 - Sin GTIN válido, la identidad usa marca, modelo y variante/título completos. Esto prioriza mantener variantes separadas frente a unir nombres parecidos.
@@ -29,7 +29,11 @@ La forma canónica de una oferta normalizada es:
 - Disponibilidad ausente permanece `unknown`; no se infiere que haya stock.
 - Los precios se formatean con convención española y dos decimales, por ejemplo `1.299,99 €`.
 - Un símbolo `$` o `¥` sin código inequívoco se rechaza; una moneda declarada que contradiga el precio o el envío también se rechaza.
-- Se detectan filas repetidas por red, tienda e ID de producto, por URL o por clave de oferta. Al reimportar un ID estable se sustituye su valor anterior, de modo que la importación es idempotente y admite actualizaciones.
+- `productKey` conserva la identidad de producto y variante actual. `storeKey` normaliza el nombre exacto de tienda, sin coincidencias difusas ni alias inferidos.
+- `catalogItemKey` separa los ID externos por red, tienda, programa y catálogo. Solo se emite como identidad persistente cuando se proporcionan ambos ámbitos, `sourceProgramId` y `sourceCatalogId`. Si falta alguno, el ID externo se conserva como dato, pero no se usa como clave persistente de deduplicación; se recurre a la URL o a la identidad del producto. Los adaptadores actuales no conocen esos ámbitos de forma fiable.
+- Los alias de tienda se aplican solo mediante pares revisados enviados en `verifiedStoreAliases`. No hay alias predeterminados ni fusiones por similitud.
+- Si un ID externo con ámbito completo reaparece asociado a un GTIN o atributos estructurados incompatibles, se devuelve en `identityConflicts`, se rechaza la fila entrante y se conserva la identidad previa.
+- Se detectan filas repetidas por identidad de artículo externo, por URL o por clave de oferta. Al reimportar el mismo ámbito e ID se sustituye su valor anterior, de modo que la importación es idempotente y admite actualizaciones.
 - Filas inválidas se omiten con el número y motivo para poder revisar el catálogo.
 
 ## Estructura
@@ -37,6 +41,8 @@ La forma canónica de una oferta normalizada es:
 - `js/catalog/csv.js`: lectura CSV UTF-8 estricta con BOM, comillas escapadas y delimitadores coma, punto y coma, tabulador o barra vertical.
 - `js/catalog/normalize.js`: importes, GTIN, moneda, envío, disponibilidad, URL, fecha e identidad de producto.
 - `js/catalog/adapters.js`: detección de red y mapeo de encabezados a campos canónicos.
+- `js/catalog/identity.js`: claves deterministas de producto, tienda, artículo externo y oferta.
+- `js/catalog/schema.js`: contrato versionado de los DTO de importación.
 - `js/catalog/importer.js`: validación, deduplicación e importación idempotente.
 - `js/app.js`: conexión con la interfaz existente.
 - `fixtures/`: CSV de prueba identificados como ficticios.
