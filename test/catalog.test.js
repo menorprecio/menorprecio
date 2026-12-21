@@ -2,10 +2,42 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { importCatalogCSV, mergeOffers, offerIdentity } from "../js/catalog/importer.js";
+import { IMPORT_DTO_SCHEMA_VERSION } from "../js/catalog/schema.js";
 import { formatEuro, groupOffersByProduct, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
 import { decodeCSVBuffer, parseCSV } from "../js/catalog/csv.js";
 
 const fixture = (name) => readFile(new URL(`../fixtures/${name}`, import.meta.url), "utf8");
+
+test("versioned import DTO keeps the legacy contract for all four importer sources", async () => {
+  const inputs = [
+    [await fixture("ficticio-generico.csv"), "generic", "generic"],
+    [await fixture("ficticio-awin.csv"), "auto", "awin"],
+    [await fixture("ficticio-tradedoubler.csv"), "auto", "tradedoubler"],
+    [`offer_id,name,price,currencyId,url,store\na1,Producto ficticio,10,EUR,https://shop.example.test/p,Tienda ficticia\n`, "admitad", "admitad"],
+  ];
+
+  for (const [csv, source, expectedSource] of inputs) {
+    const result = importCatalogCSV(csv, { source, defaultCurrency: "EUR" });
+    assert.equal(result.source, expectedSource);
+    assert.equal(result.schemaVersion, IMPORT_DTO_SCHEMA_VERSION);
+    assert.ok(result.offers.length > 0);
+    for (const offer of result.offers) {
+      assert.equal(offer.schemaVersion, IMPORT_DTO_SCHEMA_VERSION);
+      assert.equal(typeof offer.source, "string");
+      assert.equal(typeof offer.title, "string");
+      assert.equal(typeof offer.store, "string");
+      assert.equal(typeof offer.price, "number");
+      assert.equal(offer.currency, "EUR");
+      assert.ok(Object.hasOwn(offer, "shipping"));
+      assert.ok(Object.hasOwn(offer, "shippingStatus"));
+      assert.ok(Object.hasOwn(offer, "productKey"));
+    }
+  }
+
+  const empty = importCatalogCSV("");
+  assert.equal(empty.schemaVersion, IMPORT_DTO_SCHEMA_VERSION);
+  assert.deepEqual(empty.offers, []);
+});
 
 test("CSV parser detects delimiters, BOM, quoted delimiters and escaped quotes", () => {
   const parsed = parseCSV('\uFEFFname;description;price\r\n"Aurora; 8";"Pantalla ""demo""";1.234,56\r\n');

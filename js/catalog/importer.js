@@ -1,5 +1,6 @@
 import { parseCSV } from "./csv.js";
 import { detectSource, mapCatalogRow } from "./adapters.js";
+import { createCatalogImportDTO } from "./schema.js";
 import { groupOffersByProduct, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount, productKey } from "./normalize.js";
 
 export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler", "admitad"]);
@@ -104,13 +105,13 @@ export function importCatalogRows(rows, { source = "generic", existing = [], hea
   const previous = new Set(existing.map(offerIdentity));
   duplicates += accepted.filter((offer) => previous.has(offerIdentity(offer))).length;
   const grouping = groupOffersByProduct([...existing, ...accepted]);
-  return { source: selectedSource, offers: accepted, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved, delimiter: null };
+  return createCatalogImportDTO({ source: selectedSource, offers: accepted, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved });
 }
 
 export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "" } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const parsed = parseCSV(text, delimiter);
-  if (!parsed.headers.length) return { source: source === "auto" ? "generic" : source, offers: [], rejected: [], duplicates: 0, delimiter: parsed.delimiter };
+  if (!parsed.headers.length) return createCatalogImportDTO({ source: source === "auto" ? "generic" : source, delimiter: parsed.delimiter });
   return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback }), delimiter: parsed.delimiter };
 }

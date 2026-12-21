@@ -1,0 +1,58 @@
+/** Version of the normalized import DTO contract. Increment for incompatible shape changes. */
+export const IMPORT_DTO_SCHEMA_VERSION = 1;
+
+/**
+ * @typedef {object} NormalizedOfferDTO
+ * @property {1} schemaVersion
+ * @property {string} source
+ * @property {string} sourceProductId
+ * @property {string} title
+ * @property {string} brand
+ * @property {string} model
+ * @property {string} gtin
+ * @property {string} variant
+ * @property {string} variantDetails
+ * @property {string} capacity
+ * @property {string} color
+ * @property {number} price
+ * @property {string} currency
+ * @property {?number} shipping
+ * @property {string} shippingStatus
+ * @property {string} availability
+ * @property {string} image
+ * @property {string} store
+ * @property {string} url
+ * @property {?string} updatedAt
+ * @property {string} productKey
+ */
+
+/**
+ * @typedef {object} CatalogImportDTO
+ * @property {1} schemaVersion
+ * @property {string} source
+ * @property {NormalizedOfferDTO[]} offers
+ * @property {string[]} rejected
+ * @property {number} duplicates
+ * @property {object[]} discrepancies
+ * @property {object[]} unresolved
+ * @property {?string} delimiter
+ */
+
+/** Adds contract version metadata without changing any normalized offer values. */
+export function createNormalizedOfferDTO(offer) {
+  return { ...offer, schemaVersion: IMPORT_DTO_SCHEMA_VERSION };
+}
+
+/** Creates the stable, versioned result envelope returned by catalog imports. */
+export function createCatalogImportDTO({ source, offers = [], rejected = [], duplicates = 0, discrepancies = [], unresolved = [], delimiter = null }) {
+  return {
+    schemaVersion: IMPORT_DTO_SCHEMA_VERSION,
+    source,
+    offers: offers.map(createNormalizedOfferDTO),
+    rejected,
+    duplicates,
+    discrepancies,
+    unresolved,
+    delimiter,
+  };
+}
