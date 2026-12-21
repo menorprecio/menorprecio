@@ -1,13 +1,14 @@
 import { DEMO_ROWS } from "./catalog/demo.js";
 import { importCatalogCSV, importCatalogRows, mergeOffers } from "./catalog/importer.js";
-import { formatEuro, groupOffersByProduct, offerTotal, parseAmount, sortOffersByTotal } from "./catalog/normalize.js";
+import { formatEuro, offerTotal, parseAmount } from "./catalog/normalize.js";
 import { decodeCSVBuffer } from "./catalog/csv.js";
-import { offersWithActiveCatalogSupport } from "./catalog/reconciliation.js";
+import { projectCatalogView } from "./catalog/view-model.js";
 
 let offers = [];
 let catalogItems = [];
 let priceObservations = [];
 let catalogImports = [];
+let identityConflicts = [];
 const $ = (id) => document.getElementById(id);
 const money = formatEuro;
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -17,32 +18,29 @@ const safeUrl = (value) => {
 };
 
 function render(query = "") {
-  const visibleOffers = offersWithActiveCatalogSupport(offers, catalogItems);
-  const groups = new Map(groupOffersByProduct(visibleOffers).groups.map((group) => [group.key, group.offers]));
-  $("countProducts").textContent = groups.size;
-  $("countOffers").textContent = visibleOffers.length;
-  $("countStores").textContent = new Set(visibleOffers.map((offer) => offer.store)).size;
+  const view = projectCatalogView({ offers, catalogItems, priceObservations, identityConflicts });
+  $("countProducts").textContent = view.counts.products;
+  $("countOffers").textContent = view.counts.offers;
+  $("countStores").textContent = view.counts.stores;
 
   const normalizedQuery = String(query).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
-  const matches = [...groups.entries()].filter(([key, entries]) => !normalizedQuery ||
-    [key, ...entries.flatMap((offer) => [offer.brand, offer.model, offer.title, offer.gtin, offer.url])]
+  const matches = view.products.filter((card) => !normalizedQuery ||
+    [card.key, ...card.offers.flatMap((offer) => [offer.brand, offer.model, offer.title, offer.gtin, offer.url])]
       .join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "").includes(normalizedQuery));
   $("resultCount").textContent = `${matches.length} productos`;
   if (!matches.length) {
     $("results").innerHTML = '<div class="empty">No hay coincidencias. Importa un catálogo o prueba otra búsqueda.</div>';
     return;
   }
-  $("results").innerHTML = matches.map(([, entries]) => {
-    const ordered = sortOffersByTotal(entries);
-    const cheapestByCurrency = new Map();
-    for (const offer of ordered) if (offerTotal(offer) !== null && !cheapestByCurrency.has(offer.currency)) cheapestByCurrency.set(offer.currency, offer);
-    const product = entries[0];
+  $("results").innerHTML = matches.map((card) => {
+    const ordered = card.offers;
+    const product = card.product;
     const availability = (offer) => offer.availability === "in_stock" ? '<div class="availability available">Disponible según catálogo</div>'
       : offer.availability === "out_of_stock" ? '<div class="availability unavailable">Sin stock según catálogo</div>' : "";
     const seenCurrencies = new Set();
     const cards = ordered.map((offer) => {
       const total = offerTotal(offer);
-      const isBest = total !== null && cheapestByCurrency.get(offer.currency) === offer;
+      const isBest = total !== null && card.bestByCurrency.get(offer.currency) === offer;
       const currency = offer.currency;
       const currencyKey = currency || "UNKNOWN";
       const currencyHeading = seenCurrencies.has(currencyKey) ? "" : `<div class="currency-group">${currency ? `${escapeHtml(currency)} · orden por total dentro de esta moneda` : "Moneda no identificada · total no ordenable"}</div>`;
@@ -56,7 +54,8 @@ function render(query = "") {
     const image = safeUrl(product.image);
     const title = product.model || product.title;
     const availabilityText = product.gtin ? `GTIN ${product.gtin}` : "Identidad por marca, modelo y variante";
-    return `<article class="product"><div class="producthead"><div class="product-title">${image ? `<img class="product-thumb" src="${escapeHtml(image)}" alt="" loading="lazy">` : ""}<div><h3>${escapeHtml(product.brand ? `${product.brand} ` : "")}${escapeHtml(title)}</h3><div class="productmeta">${escapeHtml(availabilityText)} · ${escapeHtml(product.updatedAt ? new Date(product.updatedAt).toLocaleDateString("es-ES") : "Actualización no indicada")}</div></div></div><span class="counttag">${entries.length} ${entries.length === 1 ? "oferta" : "ofertas"}</span></div><div class="offers">${cards}</div></article>`;
+    const conflictLabel = card.conflicts.length ? ` · ${card.conflicts.length} conflicto${card.conflicts.length === 1 ? "" : "s"} de identidad` : card.discrepancies.length ? " · Variantes con atributos incompatibles separadas" : "";
+    return `<article class="product"><div class="producthead"><div class="product-title">${image ? `<img class="product-thumb" src="${escapeHtml(image)}" alt="" loading="lazy">` : ""}<div><h3>${escapeHtml(product.brand ? `${product.brand} ` : "")}${escapeHtml(title)}</h3><div class="productmeta">${escapeHtml(availabilityText)} · ${escapeHtml(product.updatedAt ? new Date(product.updatedAt).toLocaleDateString("es-ES") : "Actualización no indicada")}${escapeHtml(conflictLabel)}</div></div></div><span class="counttag">${ordered.length} ${ordered.length === 1 ? "oferta" : "ofertas"}</span></div><div class="offers">${cards}</div></article>`;
   }).join("");
 }
 
@@ -69,6 +68,7 @@ function reportImport(result, label) {
   catalogItems = result.catalogItems ?? catalogItems;
   priceObservations = result.priceObservations ?? priceObservations;
   catalogImports = result.catalogImports ?? catalogImports;
+  identityConflicts = [...identityConflicts, ...(result.identityConflicts ?? [])];
   if (!result.offers.length && !result.rejected.length) {
     setStatus("El CSV no contiene filas de datos.", true);
     return;
@@ -111,10 +111,11 @@ $("sampleBtn").onclick = () => {
   catalogItems = result.catalogItems;
   priceObservations = result.priceObservations;
   catalogImports = result.catalogImports;
+  identityConflicts = [];
   render($("q").value);
   setStatus("Catálogo de demostración ficticio cargado. No contiene precios ni comercios reales.");
 };
-$("clearBtn").onclick = () => { offers = []; catalogItems = []; priceObservations = []; catalogImports = []; render(); setStatus("Catálogo vacío."); };
+$("clearBtn").onclick = () => { offers = []; catalogItems = []; priceObservations = []; catalogImports = []; identityConflicts = []; render(); setStatus("Catálogo vacío."); };
 function search() {
   const query = $("q").value.trim();
   render(query);

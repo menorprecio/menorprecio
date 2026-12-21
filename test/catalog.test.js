@@ -748,6 +748,8 @@ test("static page loads the modular app from an existing relative path", async (
   await access(new URL("../js/app.js", import.meta.url));
   assert.doesNotMatch(html, /<script>(?!\s*<\/script>)/i);
   const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.match(app, /from "\.\/catalog\/view-model\.js"/);
+  await access(new URL("../js/catalog/view-model.js", import.meta.url));
   assert.doesNotMatch(app, /\bfetch\s*\(|XMLHttpRequest/);
 });
 
