@@ -2,7 +2,7 @@ import { parseCSV } from "./csv.js";
 import { detectSource, mapCatalogRow } from "./adapters.js";
 import { normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount, productKey } from "./normalize.js";
 
-export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler"]);
+export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler", "admitad"]);
 
 function inferCurrencyFromPrice(value) {
   const text = String(value ?? "");

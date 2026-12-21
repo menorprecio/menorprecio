@@ -27,16 +27,21 @@ const TRADEDOUBLER = {
   url: ["producturl", "deeplink"], updatedAt: ["modified", "lastupdated"],
 };
 
+const ADMITAD = {
+  productId: ["offer_id"], image: ["picture", "photo"], brand: ["vendor"], availability: ["available"], currency: ["currencyId"],
+};
+
 export function detectSource(headers, requested = "auto") {
   if (requested && requested !== "auto") return requested;
   const names = new Set(headers.map(normalizeHeader));
   if (names.has("deeplink") && names.has("productname") && names.has("productid")) return "awin";
   if ((names.has("producturl") && names.has("imageurl")) || names.has("programname") || names.has("shippingcost")) return "tradedoubler";
+  if (names.has("offerid")) return "admitad";
   return "generic";
 }
 
 function fieldCandidates(row, canonical, source) {
-  const aliases = [...(source === "awin" ? AWIN[canonical] ?? [] : []), ...(source === "tradedoubler" ? TRADEDOUBLER[canonical] ?? [] : []), ...COMMON[canonical]];
+  const aliases = [...(source === "awin" ? AWIN[canonical] ?? [] : []), ...(source === "tradedoubler" ? TRADEDOUBLER[canonical] ?? [] : []), ...(source === "admitad" ? ADMITAD[canonical] ?? [] : []), ...COMMON[canonical]];
   const indexed = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), value]));
   return aliases.map((alias) => indexed.get(normalizeHeader(alias))).filter((value) => String(value ?? "").trim() !== "");
 }

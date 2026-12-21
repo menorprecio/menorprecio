@@ -1,4 +1,4 @@
-const DELIMITERS = [",", ";", "\t", "|"];
+const DELIMITERS = [",", ";", "\t", "|", "--"];
 
 export function decodeCSVBuffer(buffer) {
   return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
@@ -10,7 +10,7 @@ function countOutsideQuotes(line, delimiter) {
   for (let i = 0; i < line.length; i += 1) {
     if (line[i] === '"' && line[i + 1] === '"' && quoted) i += 1;
     else if (line[i] === '"') quoted = !quoted;
-    else if (line[i] === delimiter && !quoted) count += 1;
+    else if (!quoted && line.startsWith(delimiter, i)) { count += 1; i += delimiter.length - 1; }
   }
   return count;
 }
@@ -41,10 +41,10 @@ export function parseCSV(text, delimiter = null) {
       cell = "";
       quoted = true;
     }
-    else if (!quoted && quoteClosed && char !== separator && char !== "\n" && char !== "\r" && !/\s/.test(char)) {
+    else if (!quoted && quoteClosed && !input.startsWith(separator, i) && char !== "\n" && char !== "\r" && !/\s/.test(char)) {
       throw new Error("CSV no válido: hay texto después de cerrar un campo entrecomillado.");
     }
-    else if (char === separator && !quoted) { row.push(cell); cell = ""; quoteClosed = false; }
+    else if (!quoted && input.startsWith(separator, i)) { row.push(cell); cell = ""; quoteClosed = false; i += separator.length - 1; }
     else if ((char === "\n" || char === "\r") && !quoted) {
       if (char === "\r" && next === "\n") i += 1;
       row.push(cell);

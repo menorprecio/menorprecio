@@ -14,6 +14,10 @@ test("CSV parser detects delimiters, BOM, quoted delimiters and escaped quotes",
   assert.equal(parsed.rows[0].description, 'Pantalla "demo"');
   assert.equal(parseCSV("name|store|price\nDemo|Shop|1\n").delimiter, "|");
   assert.equal(parseCSV("name\tstore\tprice\nDemo\tShop\t1\n").delimiter, "\t");
+  const admitad = parseCSV('offer_id--name--price--store\n"offer--1"--"Demo--producto"--1,25--Shop\n');
+  assert.equal(admitad.delimiter, "--");
+  assert.equal(admitad.rows[0].offer_id, "offer--1");
+  assert.equal(admitad.rows[0].name, "Demo--producto");
 });
 
 test("CSV parser rejects broken quoting and mismatched row width", () => {
@@ -49,6 +53,42 @@ test("TradeDoubler CSV adapter recognizes semicolon and explicit free shipping",
   assert.equal(result.offers.length, 2);
   assert.equal(result.offers[1].shipping, 0);
   assert.equal(result.offers[1].shippingStatus, "free");
+});
+
+test("Admitad source maps documented aliases and preserves EUR and unknown shipping rules", () => {
+  const csv = "offer_id,name,vendor,picture,photo,available,price,currencyId,url,store,shipping\n" +
+    "a1,Producto ficticio,Marca ficticia,https://images.example.test/p1.jpg,,true,10.50,EUR,https://shop.example.test/p1,Tienda ficticia,\n" +
+    "a2,Otro producto ficticio,Otra marca,,https://images.example.test/p2.jpg,false,12.00,EUR,https://shop.example.test/p2,Tienda ficticia,\n";
+  const result = importCatalogCSV(csv);
+  assert.equal(result.source, "admitad");
+  assert.equal(result.offers.length, 2);
+  assert.equal(result.offers[0].sourceProductId, "a1");
+  assert.equal(result.offers[0].brand, "Marca ficticia");
+  assert.equal(result.offers[0].image, "https://images.example.test/p1.jpg");
+  assert.equal(result.offers[1].image, "https://images.example.test/p2.jpg");
+  assert.equal(result.offers[0].availability, "in_stock");
+  assert.equal(result.offers[1].availability, "out_of_stock");
+  assert.equal(result.offers[0].currency, "EUR");
+  assert.equal(result.offers[0].shipping, null);
+  assert.equal(offerTotal(result.offers[0]), null);
+});
+
+test("Admitad rejects non-EUR offers and rows without a store", () => {
+  const csv = "offer_id,name,price,currencyId,url,store\n" +
+    "a1,Producto dólar ficticio,10,USD,https://shop.example.test/p1,Tienda ficticia\n" +
+    "a2,Producto sin tienda ficticio,10,EUR,https://shop.example.test/p2,\n";
+  const result = importCatalogCSV(csv);
+  assert.equal(result.source, "admitad");
+  assert.equal(result.offers.length, 0);
+  assert.equal(result.rejected.length, 2);
+  assert.ok(result.rejected.some((message) => /USD no está admitida/.test(message)));
+  assert.ok(result.rejected.some((message) => /falta la tienda/.test(message)));
+});
+
+test("Admitad adapter can be selected explicitly", () => {
+  const result = importCatalogCSV("id,name,price,currencyId,url,store\na1,Producto ficticio,10,EUR,https://shop.example.test/p,Tienda ficticia\n", { source: "admitad" });
+  assert.equal(result.source, "admitad");
+  assert.equal(result.offers.length, 1);
 });
 
 test("generic CSV supports the canonical aliases and rejects invalid prices", async () => {
