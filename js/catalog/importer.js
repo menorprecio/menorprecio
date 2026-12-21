@@ -4,36 +4,26 @@ import { createCatalogImportDTO } from "./schema.js";
 import { canonicalCatalogItemKey, canonicalOfferIdentity, canonicalProductKey, canonicalStoreKey, createVerifiedStoreAliasResolver, incompatibleProductFields } from "./identity.js";
 import { recordCatalogObservations } from "./history.js";
 import { createCatalogImportId, FEED_MODES, reconcileCatalog } from "./reconciliation.js";
-import { groupOffersByProduct, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount } from "./normalize.js";
+import { groupOffersByProduct, inferCurrency, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount, shippingCurrencyIssue } from "./normalize.js";
 
 export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler", "admitad"]);
-
-function inferCurrencyFromPrice(value) {
-  const text = String(value ?? "");
-  const code = text.match(/^\s*([A-Z]{3})(?=[\s$£€¥]*[\d.,])|[\d.,]\s*([A-Z]{3})\s*$/i);
-  if (code) return (code[1] || code[2]).toUpperCase();
-  if (text.includes("€")) return "EUR";
-  if (text.includes("£")) return "GBP";
-  if (text.includes("$") || text.includes("¥")) return "?";
-  return "";
-}
 
 function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, storeResolver) {
   const mapped = mapCatalogRow(row, source);
   const errors = [];
   const price = parseAmount(mapped.price);
   const declaredCurrency = mapped.currency ? normalizeCurrency(mapped.currency) : null;
-  const priceCurrency = inferCurrencyFromPrice(mapped.price);
-  const inferredCurrency = priceCurrency === "?" ? null : priceCurrency ? normalizeCurrency(priceCurrency) : defaultCurrency ? normalizeCurrency(defaultCurrency) : null;
+  const priceCurrency = inferCurrency(mapped.price);
+  const inferredCurrency = priceCurrency === "?" ? null : priceCurrency || (defaultCurrency ? normalizeCurrency(defaultCurrency) : null);
   const currency = declaredCurrency || inferredCurrency;
   const store = String(mapped.store || storeFallback || "").trim();
-  const shippingCurrency = inferCurrencyFromPrice(mapped.shipping);
+  const shippingIssue = shippingCurrencyIssue(mapped.shipping, currency);
   if (declaredCurrency === null && mapped.currency) errors.push("la moneda declarada no es válida");
   else if (currency !== "EUR") errors.push(currency ? `la moneda ${currency} no está admitida; solo se acepta EUR` : "la moneda no se puede identificar; solo se acepta EUR");
   if (priceCurrency && priceCurrency !== "?" && currency && priceCurrency !== currency) errors.push("la moneda del precio no coincide con la moneda declarada");
   if (priceCurrency === "?" && currency === "EUR") errors.push("el símbolo de moneda del precio no es compatible con EUR");
-  if (shippingCurrency && shippingCurrency !== "?" && currency && shippingCurrency !== currency) errors.push("la moneda del envío no coincide con la moneda del precio");
-  if (shippingCurrency === "?" && currency === "EUR") errors.push("el símbolo de moneda del envío no es compatible con EUR");
+  if (shippingIssue === "mismatch") errors.push("la moneda del envío no coincide con la moneda del precio");
+  if (shippingIssue === "ambiguous_symbol") errors.push("el símbolo de moneda del envío no es compatible con EUR");
   if (!mapped.title) errors.push("falta el nombre del producto");
   if (!store) errors.push("falta la tienda");
   if (price === null || price < 0) errors.push("el precio no es un importe válido");

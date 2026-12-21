@@ -712,6 +712,26 @@ test("money parsing handles Spanish and international grouped amounts", () => {
   assert.equal(parseAmount("--12"), null);
 });
 
+test("amounts with a zero whole part keep decimal separators and do not become thousands", () => {
+  assert.equal(parseAmount("0,123"), 0.123);
+  assert.equal(parseAmount("0.123"), 0.123);
+  assert.equal(parseAmount("0,500"), 0.5);
+  assert.equal(parseAmount("00,500"), 0.5);
+  assert.equal(parseAmount("000.500"), 0.5);
+  assert.equal(parseAmount("0.123.456"), null);
+  assert.equal(parseAmount("0,123,456"), null);
+  assert.equal(parseAmount("0.123,456"), null);
+  assert.equal(parseAmount("1,234"), 1234);
+  assert.equal(parseAmount("1.234.567"), 1234567);
+  assert.deepEqual(normalizeShipping("0,500"), { amount: 0.5, status: "paid" });
+  assert.deepEqual(normalizeShipping("0.123 €"), { amount: 0.123, status: "paid" });
+
+  const imported = importCatalogCSV('title,store,price,currency,shipping\nProducto,Tienda A,"0,123",EUR,"0,500"\n');
+  assert.equal(imported.offers.length, 1);
+  assert.equal(imported.offers[0].price, 0.123);
+  assert.equal(imported.offers[0].shipping, 0.5);
+});
+
 test("shipping never defaults to free and only explicit free values become zero", () => {
   assert.deepEqual(normalizeShipping(""), { amount: null, status: "unknown" });
   assert.deepEqual(normalizeShipping("gratis"), { amount: 0, status: "free" });
@@ -1232,7 +1252,7 @@ test("initial load reports recovered history/metadata when no offers are present
   await persistence.save({
     offers: [],
     catalogItems: [{ catalogItemId: "item:retired", currentObservationId: "obs:1", status: "retired" }],
-    priceObservations: [{ observationId: "obs:1", productPrice: 99, shippingQuotes: [] }],
+    priceObservations: [{ observationId: "obs:1", catalogItemId: "item:retired", productPrice: 99, shippingQuotes: [] }],
     catalogImports: [{ importId: "imp:1", feedMode: "full" }],
     identityConflicts: [],
   }, { expectedRevision: 0 });

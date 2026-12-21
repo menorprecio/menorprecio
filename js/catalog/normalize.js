@@ -30,19 +30,19 @@ export function parseAmount(value) {
     const decimalIndex = text.lastIndexOf(decimal);
     const whole = text.slice(0, decimalIndex);
     const fraction = text.slice(decimalIndex + 1);
-    const groupPattern = new RegExp(`^\\d{1,3}(?:\\${grouping}\\d{3})+$`);
+    const groupPattern = new RegExp(`^[1-9]\\d{0,2}(?:\\${grouping}\\d{3})+$`);
     if (!groupPattern.test(whole) || !/^\d{1,3}$/.test(fraction)) return null;
     canonical = `${whole.split(grouping).join("")}.${fraction}`;
   } else if (commas || dots) {
     const mark = commas ? "," : ".";
     const parts = text.split(mark);
     if (parts.length > 2) {
-      if (!/^\d{1,3}$/.test(parts[0]) || parts.slice(1).some((part) => !/^\d{3}$/.test(part))) return null;
+      if (!/^[1-9]\d{0,2}$/.test(parts[0]) || parts.slice(1).some((part) => !/^\d{3}$/.test(part))) return null;
       canonical = parts.join("");
     } else {
       const [whole, fraction] = parts;
       if (!whole || !fraction) return null;
-      if (fraction.length === 3 && whole.length <= 3) canonical = whole + fraction;
+      if (fraction.length === 3 && /^[1-9]\d{0,2}$/.test(whole)) canonical = whole + fraction;
       else if (/^\d{1,3}$/.test(fraction)) canonical = `${whole}.${fraction}`;
       else return null;
     }
@@ -91,6 +91,25 @@ export function normalizeCurrency(value) {
   if (text === "JPY") return "JPY";
   if (["$", "¥"].includes(text)) return null;
   return /^[A-Z]{3}$/.test(text) ? text : null;
+}
+
+/** Infers the currency declared inside an amount cell without applying a default. */
+export function inferCurrency(value) {
+  const text = String(value ?? "").trim();
+  const code = text.match(/^\s*([A-Z]{3})(?=[\s$£€¥]*[\d.,])|[\d.,]\s*([A-Z]{3})\s*$/i);
+  if (code) return normalizeCurrency(code[1] || code[2]);
+  if (text.includes("€")) return "EUR";
+  if (text.includes("£")) return "GBP";
+  if (text.includes("$") || text.includes("¥")) return "?";
+  return "";
+}
+
+/** Checks the currency declared inside a shipping cell against the offer currency. */
+export function shippingCurrencyIssue(shipping, currency) {
+  const shippingCurrency = inferCurrency(shipping);
+  if (shippingCurrency && shippingCurrency !== "?" && currency && shippingCurrency !== currency) return "mismatch";
+  if (shippingCurrency === "?" && currency === "EUR") return "ambiguous_symbol";
+  return "";
 }
 
 export function formatEuro(value) {

@@ -22,8 +22,13 @@ function isRecord(value) {
 }
 
 function assertUniqueIds(items, field, label) {
-  const ids = items.map((item) => item[field]).filter((id) => typeof id === "string" && id);
-  if (new Set(ids).size !== ids.length) throw new Error(`La instantánea contiene ${label} duplicados.`);
+  const ids = new Set();
+  for (const item of items) {
+    const id = item[field];
+    if (typeof id !== "string" || !id.trim()) throw new Error(`La instantánea contiene ${label} sin identificador válido.`);
+    if (ids.has(id)) throw new Error(`La instantánea contiene ${label} duplicados.`);
+    ids.add(id);
+  }
 }
 
 function assertValidRevision(value, message = "La revisión del catálogo guardado no es válida.") {
@@ -45,10 +50,12 @@ export function validateCatalogSnapshot(value) {
   assertUniqueIds(value.catalogItems, "catalogItemId", "artículos canónicos");
   assertUniqueIds(value.priceObservations, "observationId", "observaciones");
   assertUniqueIds(value.catalogImports, "importId", "importaciones");
-  const observationIds = new Set(value.priceObservations.map((observation) => observation.observationId));
+  const observationsById = new Map(value.priceObservations.map((observation) => [observation.observationId, observation]));
   for (const item of value.catalogItems) {
-    if (item.currentObservationId && !observationIds.has(item.currentObservationId)) {
-      throw new Error("El catálogo guardado referencia una observación que no existe.");
+    const observation = observationsById.get(item.currentObservationId);
+    if (!observation) throw new Error("El catálogo guardado referencia una observación que no existe.");
+    if (observation.catalogItemId !== item.catalogItemId) {
+      throw new Error("El catálogo guardado referencia una observación que no pertenece al artículo.");
     }
   }
   return {

@@ -1,22 +1,12 @@
 import { decodeCSVBuffer, detectDelimiter, parseCSV } from "./csv.js";
 import { detectSource, mapCatalogRow, recognizedCatalogHeaders } from "./adapters.js";
-import { normalizeCurrency, normalizeGTIN, normalizeHeader, normalizeShipping, parseAmount } from "./normalize.js";
+import { inferCurrency, normalizeCurrency, normalizeGTIN, normalizeHeader, normalizeShipping, parseAmount, shippingCurrencyIssue } from "./normalize.js";
 
 const FIELD_LABELS = Object.freeze({
   productId: "ID externo", title: "nombre del producto", brand: "marca", model: "modelo", gtin: "GTIN/EAN",
   price: "precio", currency: "moneda", shipping: "envío", availability: "disponibilidad", image: "imagen",
   store: "tienda", url: "URL de producto", updatedAt: "fecha de actualización", variant: "variante",
 });
-
-function inferredCurrency(value) {
-  const text = String(value ?? "").trim();
-  const code = text.match(/^\s*([A-Z]{3})(?=[\s$£€¥]*[\d.,])|[\d.,]\s*([A-Z]{3})\s*$/i);
-  if (code) return normalizeCurrency(code[1] || code[2]);
-  if (text.includes("€")) return "EUR";
-  if (text.includes("£")) return "GBP";
-  if (/[\$¥]/.test(text)) return "?";
-  return "";
-}
 
 function errorText(error) {
   return error instanceof Error ? error.message : "No se pudo analizar el CSV.";
@@ -74,11 +64,14 @@ export function diagnoseCatalogCSV(text, { source = "auto", defaultCurrency = ""
     const price = parseAmount(mapped.price);
     if (price === null || price < 0) rowErrors.push("el precio falta o no es interpretable");
     const declaredCurrency = mapped.currency ? normalizeCurrency(mapped.currency) : null;
-    const priceCurrency = inferredCurrency(mapped.price);
+    const priceCurrency = inferCurrency(mapped.price);
     const currency = declaredCurrency || (priceCurrency === "" ? fallbackCurrency || null : priceCurrency === "?" ? null : priceCurrency);
     if (mapped.currency && !declaredCurrency) rowErrors.push("la moneda declarada no se reconoce");
     else if (currency !== "EUR") rowErrors.push(currency ? `moneda ${currency} no admitida; solo EUR` : "moneda ausente o ambigua; confirmar EUR si corresponde");
     if (priceCurrency && priceCurrency !== currency) rowErrors.push("moneda del precio distinta de la moneda declarada/configurada");
+    const shippingIssue = shippingCurrencyIssue(mapped.shipping, currency);
+    if (shippingIssue === "mismatch") rowErrors.push("la moneda del envío no coincide con la moneda del precio");
+    if (shippingIssue === "ambiguous_symbol") rowErrors.push("el símbolo de moneda del envío no es compatible con EUR");
     if (!mapped.store && !String(storeFallback).trim()) rowErrors.push("falta la tienda; puede indicarse Tienda de origen");
     if (rowErrors.length) errors.push({ row: index + 2, message: rowErrors.join("; "), blocking: true });
     if (mapped.gtin && !normalizeGTIN(mapped.gtin)) warnings.push({ row: index + 2, message: "GTIN presente pero no supera la validación; se importaría sin GTIN." });

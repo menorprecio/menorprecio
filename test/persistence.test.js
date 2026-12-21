@@ -15,7 +15,7 @@ function validSnapshot() {
     savedAt: "2026-12-21T12:00:00.000Z",
     offers: [{ productKey: "product:1", catalogItemId: "item:1" }],
     catalogItems: [{ catalogItemId: "item:1", currentObservationId: "observation:1", status: "active" }],
-    priceObservations: [{ observationId: "observation:1", productPrice: 12.5, shippingQuotes: [{ amount: null, status: "unknown" }] }],
+    priceObservations: [{ observationId: "observation:1", catalogItemId: "item:1", productPrice: 12.5, shippingQuotes: [{ amount: null, status: "unknown" }] }],
     catalogImports: [{ importId: "import:1", feedMode: "delta" }],
     identityConflicts: [{ catalogItemKey: "item:1", reason: "test" }],
   };
@@ -174,6 +174,41 @@ test("corrupted snapshots, duplicate canonical IDs and dangling observation poin
   duplicate.catalogItems.push({ catalogItemId: "item:1" });
   assert.throws(() => validateCatalogSnapshot(duplicate), /artículos canónicos duplicados/);
   assert.throws(() => validateCatalogSnapshot({ ...validSnapshot(), catalogItems: [{ catalogItemId: "item:2", currentObservationId: "missing" }] }), /observación que no existe/);
+});
+
+test("snapshot validation requires valid unique IDs and observations owned by their item", () => {
+  const invalidIds = [
+    { field: "catalogItemId", mutate: (snapshot) => { snapshot.catalogItems[0].catalogItemId = ""; } },
+    { field: "catalogItemId", mutate: (snapshot) => { delete snapshot.catalogItems[0].catalogItemId; } },
+    { field: "observationId", mutate: (snapshot) => { snapshot.priceObservations[0].observationId = "  "; } },
+    { field: "importId", mutate: (snapshot) => { snapshot.catalogImports[0].importId = 42; } },
+  ];
+  for (const { field, mutate } of invalidIds) {
+    const snapshot = validSnapshot();
+    mutate(snapshot);
+    assert.throws(() => validateCatalogSnapshot(snapshot), /sin identificador válido/, field);
+  }
+
+  const duplicateObservation = validSnapshot();
+  duplicateObservation.priceObservations.push({ ...duplicateObservation.priceObservations[0] });
+  assert.throws(() => validateCatalogSnapshot(duplicateObservation), /observaciones duplicad/);
+  const duplicateImport = validSnapshot();
+  duplicateImport.catalogImports.push({ ...duplicateImport.catalogImports[0] });
+  assert.throws(() => validateCatalogSnapshot(duplicateImport), /importaciones duplicad/);
+
+  const twoItems = validSnapshot();
+  twoItems.catalogItems.push({ catalogItemId: "item:2", currentObservationId: "observation:2", status: "active" });
+  twoItems.priceObservations.push({ observationId: "observation:2", catalogItemId: "item:2", productPrice: 20 });
+  assert.equal(validateCatalogSnapshot(twoItems).catalogItems.length, 2);
+  twoItems.catalogItems[0].currentObservationId = "observation:2";
+  assert.throws(() => validateCatalogSnapshot(twoItems), /no pertenece al artículo/);
+
+  const missingOwner = validSnapshot();
+  delete missingOwner.priceObservations[0].catalogItemId;
+  assert.throws(() => validateCatalogSnapshot(missingOwner), /no pertenece al artículo/);
+  const missingPointer = validSnapshot();
+  missingPointer.catalogItems[0].currentObservationId = "";
+  assert.throws(() => validateCatalogSnapshot(missingPointer), /observación que no existe/);
 });
 
 test("IndexedDB snapshot writes are atomic and load across persistence instances", async () => {

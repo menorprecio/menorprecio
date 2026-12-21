@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { diagnoseCatalogCSV, diagnoseCatalogCSVBuffer } from "../js/catalog/diagnostics.js";
+import { importCatalogCSV } from "../js/catalog/importer.js";
 
 test("diagnostic reports compatible Awin headers, delimiter, field coverage and rows", () => {
   const csv = "product_id;product_name;price;currency;delcost;ean;merchant_name;instock;image_url;deep_link\np1;Aurora 8;1299.99;EUR;0;4006381333931;Tienda A;yes;https://img.example.test/a.jpg;https://shop.example.test/a\n";
@@ -76,6 +77,38 @@ test("unknown and contradictory currencies are reported as row errors", () => {
   assert.equal(report.rowsWithErrors, 2);
   assert.ok(report.errors.some((item) => item.message.includes("GBP")));
   assert.ok(report.errors.some((item) => item.message.includes("distinta")));
+});
+
+test("diagnostic and importer agree when shipping currency contradicts the offer currency", () => {
+  const cases = [
+    { currency: "EUR", shipping: "5 USD", pattern: /moneda del envío no coincide/ },
+    { currency: "EUR", shipping: "$5", pattern: /símbolo de moneda del envío/ },
+    { currency: "EUR", shipping: "5 GBP", pattern: /moneda del envío no coincide/ },
+  ];
+  for (const { currency, shipping, pattern } of cases) {
+    const csv = `title,price,currency,store,shipping\nProducto,10,${currency},Tienda A,${shipping}\n`;
+    const report = diagnoseCatalogCSV(csv);
+    assert.equal(report.statusLabel, "Compatible con ajustes");
+    assert.equal(report.rowsWithErrors, 1);
+    assert.equal(report.validRows, 0);
+    assert.ok(report.errors.some((item) => item.row === 2 && pattern.test(item.message)));
+    const imported = importCatalogCSV(csv);
+    assert.equal(imported.offers.length, 0);
+    assert.equal(imported.rejected.length, 1);
+    assert.match(imported.rejected[0], pattern);
+  }
+
+  const defaultCsv = "title,price,store,shipping\nProducto,10,Tienda A,5 USD\n";
+  const defaultReport = diagnoseCatalogCSV(defaultCsv, { defaultCurrency: "EUR" });
+  assert.equal(defaultReport.rowsWithErrors, 1);
+  assert.match(defaultReport.errors[0].message, /moneda del envío/);
+  assert.equal(importCatalogCSV(defaultCsv, { defaultCurrency: "EUR" }).offers.length, 0);
+
+  const compatibleCsv = "title,price,currency,store,shipping\nProducto,10,EUR,Tienda A,5 EUR\n";
+  const compatible = diagnoseCatalogCSV(compatibleCsv);
+  assert.equal(compatible.statusLabel, "Compatible");
+  assert.equal(compatible.rowsWithErrors, 0);
+  assert.equal(importCatalogCSV(compatibleCsv).offers.length, 1);
 });
 
 test("diagnostic control renders a report without changing comparison results", async () => {
