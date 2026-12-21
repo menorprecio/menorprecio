@@ -8,9 +8,12 @@ La portada presenta el comparador, su propuesta, las categorías previstas y la 
 
 El usuario puede cargar CSV desde **Importar catálogo CSV**. La selección de adaptador puede ser automática o explícita desde el módulo de importación:
 
+El control **Diagnosticar CSV** analiza por separado un archivo local antes de importarlo. Devuelve `Compatible`, `Compatible con ajustes` o `No compatible`, indica delimitador y codificación, columnas reconocidas/desconocidas, presencia de campos, filas con errores y adaptaciones sugeridas. No llama al importador, no añade ofertas al catálogo ni muestra valores o URLs del archivo. La estimación aplica las opciones actuales de moneda EUR y tienda de origen. Un archivo sintácticamente válido pero truncado entre filas no se puede detectar sin metadatos de origen.
+
 - `generic`: encabezados canónicos y alias habituales.
 - `awin`: campos de producto de Awin como `product_id`, `product_name`, `deep_link`, `price`, `delcost`, `image_url` e `instock`.
 - `tradedoubler`: alias como `id`, `name`, `productURL`, `imageURL`, `shippingCost`, `programName` y `modified`.
+- `admitad`: alias preparados como `offer_id`, `picture`/`photo`, `vendor`, `available` y `currencyId`; cada feed concreto debe revisarse con el diagnóstico antes de importar.
 
 Los feeds reales dependen del anunciante, de su selección de columnas y de su configuración de exportación. Los adaptadores cubren encabezados habituales, no garantizan la importación de todo CSV posible. Para un formato no reconocido se puede añadir un mapeo pequeño en `js/catalog/adapters.js`; conviene confirmar sus encabezados con el archivo concreto. La arquitectura ya incluye adaptadores separados y un contrato común; Awin `currency`/`delcost` y TradeDoubler `sourceProductId`/`productImage.url`/`shippingCost`/`modified` se normalizan a ese contrato. Las pruebas usan CSV de demostración ficticios con esos encabezados, no feeds reales.
 

@@ -139,6 +139,8 @@ h1 { margin: 0; max-width: 780px; font-size: clamp(42px, 5vw, 64px); letter-spac
 .search-hint { margin: 8px 0 16px; color: var(--muted); font-size: 10px; }
 .tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .filebtn { background: var(--ink); color: white; cursor: pointer; }
+.diagnostic-filebtn { background: white; color: var(--ink); border: 1px solid var(--line); }
+.diagnostic-filebtn:hover { background: #f3f4f6; }
 .filebtn:hover { background: #30343c; }
 .filebtn input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap; }
 .filebtn:focus-within { outline: 3px solid #e5343e44; outline-offset: 3px; }
@@ -147,6 +149,21 @@ h1 { margin: 0; max-width: 780px; font-size: clamp(42px, 5vw, 64px); letter-spac
 .currency-choice input { width: 112px; max-width: 42vw; padding: 2px 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 10px; font-weight: 800; }
 .status { min-height: 19px; margin-top: 9px; color: var(--green); font-size: 11px; }
 .status.error { color: #bd3038; }
+.diagnostic-report { margin-top: 13px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-size: 11px; }
+.diagnostic-report[hidden] { display: none; }
+.diagnostic-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.diagnostic-heading h3 { margin: 0; font-size: 16px; }
+.diagnostic-badge { flex: 0 0 auto; padding: 6px 9px; border-radius: 999px; background: #e8f5ed; color: #166534; font-size: 10px; font-weight: 850; }
+.diagnostic-badge.adjustments { background: #fff4d6; color: #805800; }
+.diagnostic-badge.incompatible { background: #fee9e8; color: #a4252e; }
+.diagnostic-summary { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 0 0 12px; color: var(--muted); }
+.diagnostic-report h4 { margin: 14px 0 5px; font-size: 11px; }
+.diagnostic-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; margin: 0; padding: 0; list-style: none; }
+.diagnostic-fields li { padding: 6px 8px; border-radius: 6px; background: #f6f7f8; }
+.diagnostic-fields strong { display: block; color: var(--ink); }
+.diagnostic-fields span, .diagnostic-list { color: var(--muted); }
+.diagnostic-list { margin: 0; padding-left: 17px; line-height: 1.55; overflow-wrap: anywhere; }
+.diagnostic-note { margin: 13px 0 0; padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 32px; }
 .stat { padding: 13px 15px; border: 1px solid var(--line); border-radius: 10px; background: white; }
 .stat b { display: block; font-size: 20px; line-height: 1.2; letter-spacing: -.04em; }
@@ -302,6 +319,7 @@ h1 { margin: 0; max-width: 780px; font-size: clamp(42px, 5vw, 64px); letter-spac
   .searchbox button { width: 100%; }
   .tools { align-items: stretch; }
   .tools > * { width: 100%; justify-content: center; }
+  .diagnostic-fields { grid-template-columns: 1fr; }
   .currency-choice { justify-content: space-between; }
   .currency-choice select { max-width: 53%; }
   .currency-choice input { max-width: 46%; }

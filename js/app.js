@@ -3,6 +3,7 @@ import { importCatalogCSV, importCatalogRows, mergeOffers } from "./catalog/impo
 import { formatEuro, offerTotal, parseAmount } from "./catalog/normalize.js";
 import { decodeCSVBuffer } from "./catalog/csv.js";
 import { projectCatalogView } from "./catalog/view-model.js";
+import { diagnoseCatalogCSVBuffer } from "./catalog/diagnostics.js";
 
 let offers = [];
 let catalogItems = [];
@@ -96,6 +97,30 @@ function reportImport(result, label) {
   const examples = result.rejected.length ? ` Ejemplos: ${result.rejected.slice(0, 2).join("; ")}.` : "";
   setStatus(`${parts.join(" · ")}. Adaptador: ${result.source}.${examples}`, result.offers.length === 0);
 }
+
+function renderDiagnostic(report) {
+  const badgeClass = report.status === "compatible" ? "" : report.status === "compatible_with_adjustments" ? "adjustments" : "incompatible";
+  const fieldRows = Object.entries(report.fields).map(([field, info]) => `<li><strong>${escapeHtml(info.label)}${["title", "price"].includes(field) ? " · requerido" : ""}</strong><span>${info.present ? `${info.presentRows}/${info.totalRows} filas; columnas: ${escapeHtml(info.headers.join(", "))}` : "No detectado"}</span></li>`).join("");
+  const list = (items, format) => items.length ? `<ul class="diagnostic-list">${items.slice(0, 40).map((item) => `<li>${escapeHtml(format(item))}</li>`).join("")}${items.length > 40 ? `<li>… y ${items.length - 40} más</li>` : ""}</ul>` : "<p class=\"diagnostic-list\">Ninguno.</p>";
+  const errors = report.errors.map((item) => ({ ...item, text: `${item.row ? `Fila ${item.row}: ` : ""}${item.message}` }));
+  const warnings = report.warnings.map((item) => ({ ...item, text: `${item.row ? `Fila ${item.row}: ` : ""}${item.message}` }));
+  const adaptations = report.adaptations.map((item) => item.header ? `${item.header}: ${item.message}` : item.message);
+  const delimiter = report.delimiter === "\t" ? "tabulador" : report.delimiter || "no detectado";
+  const panel = $("diagnosticReport");
+  panel.hidden = false;
+  panel.innerHTML = `<div class="diagnostic-heading"><h3>Diagnóstico CSV</h3><span class="diagnostic-badge ${badgeClass}">${escapeHtml(report.statusLabel)}</span></div><p class="diagnostic-summary"><span>Codificación: ${escapeHtml(report.encoding)}</span><span>Delimitador: ${escapeHtml(delimiter)}</span><span>Adaptador estimado: ${escapeHtml(report.source)}</span><span>Filas de producto: ${report.rowsProcessed ?? "no determinables"}</span><span>Filas sin errores: ${report.validRows ?? "no determinables"}</span><span>Filas con errores: ${report.rowsWithErrors ?? "no determinables"}</span></p><h4>Campos detectados</h4><ul class="diagnostic-fields">${fieldRows}</ul><h4>Campos ausentes (${report.missingFields.length})</h4>${list(report.missingFields, (item) => `${item.label}${item.required ? " · requerido" : item.conditional ? " · requerido si no se infiere o indica en controles" : " · opcional"}`)}<h4>Encabezados reconocidos (${report.recognizedHeaders.length})</h4>${list(report.recognizedHeaders, (item) => `${item.name} → ${item.fields.join(", ")}`)}<h4>Encabezados desconocidos (${report.unknownHeaders.length})</h4>${list(report.unknownHeaders, (item) => item)}<h4>Errores que impiden importar esas filas (${report.errors.length})</h4>${list(errors, (item) => item.text)}<h4>Advertencias (${report.warnings.length})</h4>${list(warnings, (item) => item.text)}<h4>Adaptaciones necesarias (${report.adaptations.length})</h4>${list(adaptations, (item) => item)}<p class="diagnostic-note">Análisis local. El diagnóstico no importa ofertas, no cambia el catálogo y no muestra valores ni URLs del archivo.</p>`;
+}
+
+$("diagnosticCsv").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    renderDiagnostic(diagnoseCatalogCSVBuffer(await file.arrayBuffer(), { defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }));
+  } catch (error) {
+    renderDiagnostic({ status: "not_compatible", statusLabel: "No compatible", encoding: "no determinada", delimiter: null, source: "unknown", headers: [], recognizedHeaders: [], unknownHeaders: [], rowsProcessed: null, validRows: null, rowsWithErrors: null, fields: {}, missingFields: [], errors: [{ message: error.message }], warnings: [], adaptations: [] });
+  }
+  event.target.value = "";
+});
 
 $("csv").addEventListener("change", async (event) => {
   const file = event.target.files[0];

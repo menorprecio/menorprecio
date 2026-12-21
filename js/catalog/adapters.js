@@ -45,6 +45,22 @@ export function detectSource(headers, requested = "auto") {
   return "generic";
 }
 
+/** Returns the normalized headings recognized by the existing field maps. */
+export function recognizedCatalogHeaders(source = "generic") {
+  const fields = Object.keys(COMMON);
+  const headers = new Map();
+  for (const field of fields) {
+    const sourceAliases = source === "awin" ? AWIN[field] ?? [] : source === "tradedoubler" ? TRADEDOUBLER[field] ?? [] : source === "admitad" ? ADMITAD[field] ?? [] : [];
+    const aliases = [...sourceAliases, ...COMMON[field]];
+    for (const alias of aliases) {
+      const key = normalizeHeader(alias);
+      if (!headers.has(key)) headers.set(key, new Set());
+      headers.get(key).add(field);
+    }
+  }
+  return new Map([...headers].map(([header, mappedFields]) => [header, [...mappedFields]]));
+}
+
 function fieldCandidates(row, canonical, source) {
   const aliases = [...(source === "awin" ? AWIN[canonical] ?? [] : []), ...(source === "tradedoubler" ? TRADEDOUBLER[canonical] ?? [] : []), ...(source === "admitad" ? ADMITAD[canonical] ?? [] : []), ...COMMON[canonical]];
   const indexed = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), value]));
