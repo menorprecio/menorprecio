@@ -4,15 +4,26 @@ import { formatEuro, offerTotal, parseAmount } from "./catalog/normalize.js";
 import { decodeCSVBuffer } from "./catalog/csv.js";
 import { projectCatalogView } from "./catalog/view-model.js";
 import { diagnoseCatalogCSVBuffer } from "./catalog/diagnostics.js";
+import { createCatalogPersistence } from "./catalog/persistence.js";
 
 let offers = [];
 let catalogItems = [];
 let priceObservations = [];
 let catalogImports = [];
 let identityConflicts = [];
+let catalogRevision = 0;
+let catalogLoadFailed = false;
+let persistenceQueue = Promise.resolve();
 const $ = (id) => document.getElementById(id);
 const money = formatEuro;
+const persistence = createCatalogPersistence();
+const catalogReady = initializeCatalog();
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+const formatErrorSentence = (error) => {
+  const message = String(error?.message ?? error ?? "").trim();
+  if (!message) return "Error desconocido.";
+  return /[.!?]$/.test(message) ? message : `${message}.`;
+};
 const safeUrl = (value) => {
   try { const url = new URL(String(value ?? "")); return ["http:", "https:"].includes(url.protocol) ? url.href : ""; }
   catch { return ""; }
@@ -65,15 +76,74 @@ function setStatus(message, error = false) {
   $("status").classList.toggle("error", error);
 }
 
-function reportImport(result, label) {
-  catalogItems = result.catalogItems ?? catalogItems;
-  priceObservations = result.priceObservations ?? priceObservations;
-  catalogImports = result.catalogImports ?? catalogImports;
-  identityConflicts = [...identityConflicts, ...(result.identityConflicts ?? [])];
+function setPersistenceStatus(message, error = false) {
+  const status = $("persistenceStatus");
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle("error", error);
+}
+
+function currentCatalogSnapshot() {
+  return { offers, catalogItems, priceObservations, catalogImports, identityConflicts };
+}
+
+function enqueuePersistence(task) {
+  const run = persistenceQueue.then(task, task);
+  persistenceQueue = run.catch(() => {});
+  return run;
+}
+
+async function persistCatalogNow() {
+  try {
+    const saved = await persistence.save(currentCatalogSnapshot(), { expectedRevision: catalogRevision });
+    catalogRevision = saved.revision;
+    catalogLoadFailed = false;
+    setPersistenceStatus(`Catálogo e historial guardados en este navegador · ${new Date(saved.savedAt).toLocaleString("es-ES")}`);
+    return true;
+  } catch (error) {
+    const isConflict = /Otra pestaña modificó el catálogo/i.test(String(error?.message ?? ""));
+    const suffix = isConflict
+      ? "Los cambios nuevos solo están en esta sesión (no guardados). Recarga la página para ver la versión guardada."
+      : "Los cambios nuevos solo están disponibles en esta sesión (no guardados).";
+    setPersistenceStatus(`No se pudo guardar en este navegador: ${formatErrorSentence(error)} ${suffix}`, true);
+    return false;
+  }
+}
+
+async function initializeCatalog() {
+  setPersistenceStatus("Recuperando el catálogo local…");
+  try {
+    const snapshot = await persistence.load();
+    offers = snapshot.offers;
+    catalogItems = snapshot.catalogItems;
+    priceObservations = snapshot.priceObservations;
+    catalogImports = snapshot.catalogImports;
+    identityConflicts = snapshot.identityConflicts;
+    catalogRevision = snapshot.revision;
+    catalogLoadFailed = false;
+    render($("q").value);
+    const saved = snapshot.savedAt ? ` · guardado ${new Date(snapshot.savedAt).toLocaleString("es-ES")}` : "";
+    const statusMessage = snapshot.offers.length
+      ? `Catálogo e historial recuperados de este navegador${saved}.`
+      : hasSavedCatalogData()
+        ? `Historial o metadatos recuperados de este navegador sin ofertas activas${saved}.`
+        : "El almacenamiento local está preparado; el catálogo se guardará en este navegador.";
+    setPersistenceStatus(statusMessage);
+  } catch (error) {
+    catalogLoadFailed = true;
+    setPersistenceStatus(`No se pudo recuperar el catálogo local: ${formatErrorSentence(error)} Puedes seguir usando esta sesión.`, true);
+  }
+}
+
+async function reportImport(result, label) {
   if (!result.offers.length && !result.rejected.length) {
     setStatus("El CSV no contiene filas de datos.", true);
     return;
   }
+  catalogItems = result.catalogItems ?? catalogItems;
+  priceObservations = result.priceObservations ?? priceObservations;
+  catalogImports = result.catalogImports ?? catalogImports;
+  identityConflicts = [...identityConflicts, ...(result.identityConflicts ?? [])];
   offers = mergeOffers(offers, result.offers);
   render($("q").value);
   const parts = [`${result.offers.length} ofertas válidas de ${label}`];
@@ -95,7 +165,13 @@ function reportImport(result, label) {
   }
   if (result.rejected.length) parts.push(`${result.rejected.length} filas descartadas`);
   const examples = result.rejected.length ? ` Ejemplos: ${result.rejected.slice(0, 2).join("; ")}.` : "";
-  setStatus(`${parts.join(" · ")}. Adaptador: ${result.source}.${examples}`, result.offers.length === 0);
+  const baseMessage = `${parts.join(" · ")}. Adaptador: ${result.source}.${examples}`;
+  const saved = await persistCatalogNow();
+  if (saved) {
+    setStatus(baseMessage, result.offers.length === 0);
+  } else {
+    setStatus(`${baseMessage} Cambios aplicados solo en esta sesión; no se guardaron en este navegador.`, true);
+  }
 }
 
 function renderDiagnostic(report) {
@@ -125,22 +201,81 @@ $("diagnosticCsv").addEventListener("change", async (event) => {
 $("csv").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  try { reportImport(importCatalogCSV(decodeCSVBuffer(await file.arrayBuffer()), { existing: offers, existingCatalogItems: catalogItems, existingPriceObservations: priceObservations, existingCatalogImports: catalogImports, feedMode: "delta", defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }), file.name); }
-  catch (error) { setStatus(`No se pudo importar el CSV: ${error.message}`, true); }
+  try {
+    const buffer = await file.arrayBuffer();
+    const defaultCurrency = $("currencyDefault").value;
+    const storeFallback = $("storeFallback").value;
+    await catalogReady;
+    await enqueuePersistence(async () => {
+      const result = importCatalogCSV(decodeCSVBuffer(buffer), {
+        existing: offers,
+        existingCatalogItems: catalogItems,
+        existingPriceObservations: priceObservations,
+        existingCatalogImports: catalogImports,
+        feedMode: "delta",
+        defaultCurrency,
+        storeFallback,
+      });
+      await reportImport(result, file.name);
+    });
+  } catch (error) {
+    setStatus(`No se pudo importar el CSV: ${error.message}`, true);
+  }
   event.target.value = "";
 });
 
-$("sampleBtn").onclick = () => {
-  const result = importCatalogRows(DEMO_ROWS, { source: "generic" });
-  offers = result.offers;
-  catalogItems = result.catalogItems;
-  priceObservations = result.priceObservations;
-  catalogImports = result.catalogImports;
-  identityConflicts = [];
-  render($("q").value);
-  setStatus("Catálogo de demostración ficticio cargado. No contiene precios ni comercios reales.");
+function hasSavedCatalogData() {
+  return Boolean(
+    catalogRevision > 0 ||
+    offers.length ||
+    catalogItems.length ||
+    priceObservations.length ||
+    catalogImports.length ||
+    identityConflicts.length
+  );
+}
+
+$("sampleBtn").onclick = async () => {
+  await catalogReady;
+  await enqueuePersistence(async () => {
+    if (catalogLoadFailed) {
+      setPersistenceStatus("No se puede cargar la demo porque falló la recuperación del catálogo local. Recarga la página para evitar sobrescribir datos existentes.", true);
+      setStatus("No se cargó la demo para proteger el catálogo local.", true);
+      return;
+    }
+    if (hasSavedCatalogData()) {
+      const confirmed = typeof globalThis.confirm === "function"
+        && globalThis.confirm("Ya hay un catálogo guardado en este navegador. ¿Quieres sustituirlo por la demo ficticia? Se perderán las ofertas y el historial actuales.");
+      if (!confirmed) return;
+    }
+    const result = importCatalogRows(DEMO_ROWS, { source: "generic" });
+    offers = result.offers;
+    catalogItems = result.catalogItems;
+    priceObservations = result.priceObservations;
+    catalogImports = result.catalogImports;
+    identityConflicts = [];
+    render($("q").value);
+    const saved = await persistCatalogNow();
+    if (saved) {
+      setStatus("Catálogo de demostración ficticio cargado y guardado en este navegador. No contiene precios ni comercios reales.");
+    } else {
+      setStatus("Catálogo de demostración ficticio cargado solo en esta sesión; no se pudo guardar en este navegador. No contiene precios ni comercios reales.", true);
+    }
+  });
 };
-$("clearBtn").onclick = () => { offers = []; catalogItems = []; priceObservations = []; catalogImports = []; identityConflicts = []; render(); setStatus("Catálogo vacío."); };
+$("clearBtn").onclick = async () => {
+  await catalogReady;
+  await enqueuePersistence(async () => {
+    try { await persistence.clear({ expectedRevision: catalogRevision }); }
+    catch (error) { setPersistenceStatus(`No se pudo vaciar el almacenamiento local: ${formatErrorSentence(error)} La copia guardada en este navegador no se modificó.`, true); return; }
+    offers = []; catalogItems = []; priceObservations = []; catalogImports = []; identityConflicts = [];
+    catalogRevision = 0;
+    catalogLoadFailed = false;
+    render();
+    setStatus("Catálogo vacío.");
+    setPersistenceStatus("Catálogo e historial eliminados de este navegador.");
+  });
+};
 function search() {
   const query = $("q").value.trim();
   render(query);

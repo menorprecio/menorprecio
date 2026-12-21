@@ -8,8 +8,148 @@ import { createShippingQuote, HISTORY_SCHEMA_VERSION } from "../js/catalog/histo
 import { offersWithActiveCatalogSupport } from "../js/catalog/reconciliation.js";
 import { formatEuro, groupOffersByProduct, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
 import { decodeCSVBuffer, parseCSV } from "../js/catalog/csv.js";
+import { createCatalogPersistence } from "../js/catalog/persistence.js";
 
 const fixture = (name) => readFile(new URL(`../fixtures/${name}`, import.meta.url), "utf8");
+
+function memoryIndexedDB({ beforeDelete, failFirstOpen = false } = {}) {
+  let openCalls = 0;
+  const records = new Map();
+  const database = {
+    objectStoreNames: { contains: () => true },
+    onversionchange: null,
+    onclose: null,
+    close() { this.onclose?.(); },
+    createObjectStore() {},
+    transaction() {
+      let aborted = false;
+      let finished = false;
+      let active = true;
+      let inFlight = 0;
+      const writes = [];
+      const tx = {
+        error: null,
+        oncomplete: null,
+        onabort: null,
+        onerror: null,
+        abort() {
+          if (finished) return;
+          aborted = true;
+          finished = true;
+          active = false;
+          writes.length = 0;
+          setTimeout(() => tx.onabort?.(), 0);
+        },
+      };
+      const maybeFinish = () => {
+        if (finished || aborted || inFlight > 0) return;
+        finished = true;
+        active = false;
+        writes.forEach((write) => write());
+        writes.length = 0;
+        tx.oncomplete?.();
+      };
+      const assertActive = () => {
+        if (!active || finished || aborted) {
+          const error = new Error("TransactionInactiveError: The transaction has finished.");
+          error.name = "TransactionInactiveError";
+          throw error;
+        }
+      };
+      tx.objectStore = () => ({
+        get(key) {
+          assertActive();
+          inFlight += 1;
+          const request = {};
+          setTimeout(() => {
+            if (aborted) return;
+            inFlight -= 1;
+            active = true;
+            request.result = records.has(key) ? structuredClone(records.get(key)) : undefined;
+            request.onsuccess?.();
+            queueMicrotask(() => { active = false; maybeFinish(); });
+          }, 0);
+          return request;
+        },
+        put(record) {
+          assertActive();
+          inFlight += 1;
+          const cloned = structuredClone(record);
+          const request = {};
+          setTimeout(() => {
+            if (aborted) return;
+            writes.push(() => records.set(cloned.key, cloned));
+            inFlight -= 1;
+            active = true;
+            request.onsuccess?.();
+            queueMicrotask(() => { active = false; maybeFinish(); });
+          }, 0);
+          return request;
+        },
+        delete(key) {
+          assertActive();
+          inFlight += 1;
+          const request = {};
+          const finishDelete = () => {
+            if (aborted) return;
+            writes.push(() => records.delete(key));
+            inFlight -= 1;
+            active = true;
+            request.onsuccess?.();
+            queueMicrotask(() => { active = false; maybeFinish(); });
+          };
+          setTimeout(() => {
+            if (beforeDelete) {
+              Promise.resolve(beforeDelete()).then(finishDelete);
+              return;
+            }
+            finishDelete();
+          }, 0);
+          return request;
+        },
+      });
+      return tx;
+    },
+  };
+  return {
+    records,
+    open() {
+      openCalls += 1;
+      const request = { result: database, error: null };
+      setTimeout(() => {
+        if (failFirstOpen && openCalls === 1) {
+          request.error = new Error("open failed");
+          request.onerror?.();
+          return;
+        }
+        request.onupgradeneeded?.();
+        request.onsuccess?.();
+      }, 0);
+      return request;
+    },
+  };
+}
+
+function createElements() {
+  const elements = new Map();
+  const document = {
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { textContent: "", innerHTML: "", value: "", listeners: {}, classList: { toggle() {} }, addEventListener(name, callback) { this.listeners[name] = callback; } });
+      return elements.get(id);
+    },
+  };
+  return { elements, document };
+}
+
+async function waitForPersistenceReady(elements, timeoutMs = 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const text = elements.get("persistenceStatus")?.textContent ?? "";
+    if (text && text !== "Recuperando el catálogo local…") return text;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  throw new Error("Timed out waiting for catalog initialization.");
+}
 
 test("versioned import DTO keeps the legacy contract for all four importer sources", async () => {
   const inputs = [
@@ -809,76 +949,511 @@ test("relative pages and assets resolve inside the GitHub Pages /menorprecio/ ba
   }
 });
 
-test("cookie and privacy pages accurately note no app storage and remote image requests", async () => {
+test("cookie and privacy pages describe local IndexedDB storage and remote image requests", async () => {
   const cookies = await readFile(new URL("../legal/cookies.html", import.meta.url), "utf8");
   const privacy = await readFile(new URL("../legal/privacidad.html", import.meta.url), "utf8");
   assert.match(cookies, /no llama a las API de cookies/);
-  assert.match(cookies, /utiliza <code>localStorage<\/code>/);
+  assert.match(cookies, /utiliza IndexedDB/);
+  assert.match(cookies, /no se envían a un servidor de MenorPrecio/i);
   assert.match(cookies, /imagen remota/);
   assert.match(cookies, /GitHub Pages/);
-  assert.match(privacy, /El buscador y la importación CSV se ejecutan en el navegador/);
+  assert.match(privacy, /El buscador, el diagnóstico y la importación CSV se ejecutan en el navegador/);
   assert.match(privacy, /el navegador puede solicitar esas imágenes/i);
 });
 
 test("interface demo retains separate variants and does not rank unknown shipping as free", async () => {
-  const elements = new Map();
-  globalThis.document = {
-    getElementById(id) {
-      if (!elements.has(id)) elements.set(id, { textContent: "", innerHTML: "", value: "", listeners: {}, classList: { toggle() {} }, addEventListener(name, callback) { this.listeners[name] = callback; } });
-      return elements.get(id);
-    },
-  };
-  await import("../js/app.js?ui-smoke-test");
-  elements.get("sampleBtn").onclick();
-  assert.equal(elements.get("countProducts").textContent, 2);
-  assert.equal(elements.get("countOffers").textContent, 4);
-  const html = elements.get("results").innerHTML;
-  assert.equal((html.match(/<article class="product">/g) || []).length, 2);
-  assert.ok(html.indexOf("244,89") < html.indexOf("249,90"));
-  assert.match(html, /No calculable/);
-  assert.match(html, /Desconocido/);
-  elements.get("clearBtn").onclick();
-  assert.equal(elements.get("countOffers").textContent, 0);
-  const file = { name: "monedas.csv", arrayBuffer: async () => new TextEncoder().encode("title,store,price,shipping,currency\nProducto euro,Comercio ficticio,1299.99,0,EUR\nProducto dólar,Comercio ficticio,12.50,0,USD\nProducto ambiguo,Comercio ficticio,$12.50,0,\n").buffer };
-  document.getElementById("currencyDefault").value = "EUR";
-  await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
-  assert.equal(elements.get("countOffers").textContent, 1);
-  assert.match(elements.get("results").innerHTML, /1\.299,99 €/);
-  assert.doesNotMatch(elements.get("results").innerHTML, /Producto dólar|Producto ambiguo|USD/);
-  document.getElementById("storeFallback").value = "Tienda desde el formulario";
-  const missingStoreFile = { name: "sin-tienda.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency\nProducto sin tienda,10,EUR\n").buffer };
-  await elements.get("csv").listeners.change({ target: { files: [missingStoreFile], value: "selected" } });
-  assert.equal(elements.get("countOffers").textContent, 2);
-  assert.match(elements.get("results").innerHTML, /Tienda desde el formulario/);
-  delete globalThis.document;
+  const { elements, document } = createElements();
+  globalThis.indexedDB = memoryIndexedDB();
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?ui-smoke-test");
+    await elements.get("sampleBtn").onclick();
+    assert.equal(elements.get("countProducts").textContent, 2);
+    assert.equal(elements.get("countOffers").textContent, 4);
+    const html = elements.get("results").innerHTML;
+    assert.equal((html.match(/<article class="product">/g) || []).length, 2);
+    assert.ok(html.indexOf("244,89") < html.indexOf("249,90"));
+    assert.match(html, /No calculable/);
+    assert.match(html, /Desconocido/);
+    await elements.get("clearBtn").onclick();
+    assert.equal(elements.get("countOffers").textContent, 0);
+    const file = { name: "monedas.csv", arrayBuffer: async () => new TextEncoder().encode("title,store,price,shipping,currency\nProducto euro,Comercio ficticio,1299.99,0,EUR\nProducto dólar,Comercio ficticio,12.50,0,USD\nProducto ambiguo,Comercio ficticio,$12.50,0,\n").buffer };
+    document.getElementById("currencyDefault").value = "EUR";
+    await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+    assert.equal(elements.get("countOffers").textContent, 1);
+    assert.match(elements.get("results").innerHTML, /1\.299,99 €/);
+    assert.doesNotMatch(elements.get("results").innerHTML, /Producto dólar|Producto ambiguo|USD/);
+    document.getElementById("storeFallback").value = "Tienda desde el formulario";
+    const missingStoreFile = { name: "sin-tienda.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency\nProducto sin tienda,10,EUR\n").buffer };
+    await elements.get("csv").listeners.change({ target: { files: [missingStoreFile], value: "selected" } });
+    assert.equal(elements.get("countOffers").textContent, 2);
+    assert.match(elements.get("results").innerHTML, /Tienda desde el formulario/);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
 });
 
 test("interface groups GTIN title differences and keeps incompatible variants separate", async () => {
-  const elements = new Map();
-  globalThis.document = {
-    getElementById(id) {
-      if (!elements.has(id)) elements.set(id, { textContent: "", innerHTML: "", value: "", listeners: {}, classList: { toggle() {} }, addEventListener(name, callback) { this.listeners[name] = callback; } });
-      return elements.get(id);
-    },
+  const { elements, document } = createElements();
+  globalThis.indexedDB = memoryIndexedDB();
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?gtin-group-ui-test");
+    const csv = "offer_id,name,model,capacity,color,price,shipping,currencyId,url,gtin,store\n" +
+      "p1,Aurora 8 128 GB,Aurora 8,128 GB,Negro,120,5,EUR,https://shop.example.test/p1,4006381333931,Tienda A\n" +
+      "p2,Aurora8 128GB,Aurora 8,128GB,Negro,122,0,EUR,https://shop.example.test/p2,4006381333931,Tienda B\n" +
+      "p3,Aurora 8 256 GB,Aurora 8,256 GB,Negro,130,0,EUR,https://shop.example.test/p3,4006381333931,Tienda C\n";
+    const file = { name: "variantes-gtin.csv", arrayBuffer: async () => new TextEncoder().encode(csv).buffer };
+    await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+    assert.equal(elements.get("countProducts").textContent, 2);
+    assert.equal(elements.get("countOffers").textContent, 3);
+    const html = elements.get("results").innerHTML;
+    assert.equal((html.match(/<article class="product">/g) || []).length, 2);
+    assert.equal((html.match(/<article class="offer /g) || []).length, 3);
+    assert.match(elements.get("status").textContent, /discrepancias de atributos/);
+    const incompleteCSV = "offer_id,name,model,capacity,color,price,shipping,currencyId,url,gtin,store\n" +
+      "p4,Aurora 8 capacidad ausente,Aurora 8,,Negro,131,0,EUR,https://shop.example.test/p4,4006381333931,Tienda D\n";
+    const incompleteFile = { name: "atributos-incompletos.csv", arrayBuffer: async () => new TextEncoder().encode(incompleteCSV).buffer };
+    await elements.get("csv").listeners.change({ target: { files: [incompleteFile], value: "selected" } });
+    assert.match(elements.get("status").textContent, /1 oferta con GTIN ambiguo separada/);
+    assert.equal(elements.get("countProducts").textContent, 3);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("interface restores imported offers and history, while diagnosis leaves saved catalog untouched", async () => {
+  const { elements, document } = createElements();
+  const indexedDB = memoryIndexedDB();
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?catalog-persistence-ui-test");
+    const file = { name: "catalogo-local.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nProducto local,20,EUR,,Tienda local,https://example.test/p\n").buffer };
+    await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+    const persistence = createCatalogPersistence(indexedDB);
+    const savedBeforeDiagnosis = await persistence.load();
+    assert.equal(savedBeforeDiagnosis.offers.length, 1);
+    assert.equal(savedBeforeDiagnosis.priceObservations.length, 1);
+    assert.equal(savedBeforeDiagnosis.catalogItems.length, 1);
+
+    const diagnosticFile = { name: "diagnostico.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,store\nSolo diagnóstico,invalid,GBP,\n").buffer };
+    await elements.get("diagnosticCsv").listeners.change({ target: { files: [diagnosticFile], value: "selected" } });
+    assert.deepEqual(await persistence.load(), savedBeforeDiagnosis);
+    assert.equal(elements.get("countOffers").textContent, 1);
+
+    await elements.get("clearBtn").onclick();
+    assert.deepEqual(await persistence.load(), { schemaVersion: 1, revision: 0, savedAt: null, offers: [], catalogItems: [], priceObservations: [], catalogImports: [], identityConflicts: [] });
+  } finally {
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("interface restores saved state across reloads, serializes rapid imports, and protects against stale-tab overwrites", async () => {
+  const indexedDB = memoryIndexedDB();
+  const mountApp = async (tag) => {
+    const { elements, document } = createElements();
+    globalThis.indexedDB = indexedDB;
+    globalThis.document = document;
+    await import(`../js/app.js?${tag}`);
+    return elements;
   };
-  await import("../js/app.js?gtin-group-ui-test");
-  const csv = "offer_id,name,model,capacity,color,price,shipping,currencyId,url,gtin,store\n" +
-    "p1,Aurora 8 128 GB,Aurora 8,128 GB,Negro,120,5,EUR,https://shop.example.test/p1,4006381333931,Tienda A\n" +
-    "p2,Aurora8 128GB,Aurora 8,128GB,Negro,122,0,EUR,https://shop.example.test/p2,4006381333931,Tienda B\n" +
-    "p3,Aurora 8 256 GB,Aurora 8,256 GB,Negro,130,0,EUR,https://shop.example.test/p3,4006381333931,Tienda C\n";
-  const file = { name: "variantes-gtin.csv", arrayBuffer: async () => new TextEncoder().encode(csv).buffer };
-  await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
-  assert.equal(elements.get("countProducts").textContent, 2);
-  assert.equal(elements.get("countOffers").textContent, 3);
-  const html = elements.get("results").innerHTML;
-  assert.equal((html.match(/<article class="product">/g) || []).length, 2);
-  assert.equal((html.match(/<article class="offer /g) || []).length, 3);
-  assert.match(elements.get("status").textContent, /discrepancias de atributos/);
-  const incompleteCSV = "offer_id,name,model,capacity,color,price,shipping,currencyId,url,gtin,store\n" +
-    "p4,Aurora 8 capacidad ausente,Aurora 8,,Negro,131,0,EUR,https://shop.example.test/p4,4006381333931,Tienda D\n";
-  const incompleteFile = { name: "atributos-incompletos.csv", arrayBuffer: async () => new TextEncoder().encode(incompleteCSV).buffer };
-  await elements.get("csv").listeners.change({ target: { files: [incompleteFile], value: "selected" } });
-  assert.match(elements.get("status").textContent, /1 oferta con GTIN ambiguo separada/);
-  assert.equal(elements.get("countProducts").textContent, 3);
-  delete globalThis.document;
+  try {
+    const tabA = await mountApp("reload-tab-a");
+    const fileA = { name: "uno.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nUno,10,EUR,0,Tienda A,https://example.test/1\n").buffer };
+    const fileB = { name: "dos.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nDos,20,EUR,0,Tienda B,https://example.test/2\n").buffer };
+    await Promise.all([
+      tabA.get("csv").listeners.change({ target: { files: [fileA], value: "selected" } }),
+      tabA.get("csv").listeners.change({ target: { files: [fileB], value: "selected" } }),
+    ]);
+    const persistence = createCatalogPersistence(indexedDB);
+    const afterTabA = await persistence.load();
+    assert.equal(afterTabA.offers.length, 2);
+    assert.equal(afterTabA.revision, 2);
+
+    // Fresh reload restores offers and history from IndexedDB.
+    const tabB = await mountApp("reload-tab-b");
+    await waitForPersistenceReady(tabB);
+    assert.equal(tabB.get("countOffers").textContent, 2);
+    assert.match(tabB.get("persistenceStatus").textContent, /recuperados/i);
+
+    // Simulate another tab updating the catalog directly, then verify tabB refuses to overwrite.
+    await persistence.save({ ...afterTabA, offers: [{ productKey: "product:externo", store: "Otra tienda", title: "Externo", price: 5, currency: "EUR", shipping: 0 }] }, { expectedRevision: afterTabA.revision });
+    const staleFile = { name: "obsoleto.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nObsoleto,30,EUR,0,Tienda C,https://example.test/3\n").buffer };
+    await tabB.get("csv").listeners.change({ target: { files: [staleFile], value: "selected" } });
+    assert.match(tabB.get("persistenceStatus").textContent, /Otra pestaña modificó el catálogo/);
+    assert.match(tabB.get("persistenceStatus").textContent, /no guardados/i);
+    assert.match(tabB.get("status").textContent, /solo en esta sesión; no se guardaron/i);
+    assert.doesNotMatch(tabB.get("persistenceStatus").textContent, /\.\./);
+    await tabB.get("clearBtn").onclick();
+    assert.match(tabB.get("persistenceStatus").textContent, /Recarga la página antes de vaciarlo/);
+    assert.match(tabB.get("persistenceStatus").textContent, /copia guardada.*no se modificó/i);
+    assert.doesNotMatch(tabB.get("persistenceStatus").textContent, /\.\./);
+    const finalSnapshot = await persistence.load();
+    assert.equal(finalSnapshot.revision, 3);
+    assert.equal(finalSnapshot.offers[0].title, "Externo");
+  } finally {
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("sample demo button asks for confirmation before replacing a saved catalog and changes nothing when cancelled", async () => {
+  const { elements, document } = createElements();
+  const indexedDB = memoryIndexedDB();
+  const confirmCalls = [];
+  const originalConfirm = globalThis.confirm;
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?sample-confirm-ui-test");
+    const file = { name: "catalogo-real.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nProducto guardado,49.90,EUR,0,Tienda real,https://example.test/guardado\n").buffer };
+    await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+
+    const persistence = createCatalogPersistence(indexedDB);
+    const beforeCancel = await persistence.load();
+    const statusBeforeCancel = elements.get("status").textContent;
+    const persistenceStatusBeforeCancel = elements.get("persistenceStatus").textContent;
+    const resultsBeforeCancel = elements.get("results").innerHTML;
+    const countOffersBeforeCancel = elements.get("countOffers").textContent;
+
+    globalThis.confirm = (message) => {
+      confirmCalls.push(message);
+      return false;
+    };
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalls.length, 1);
+    assert.match(confirmCalls[0], /catálogo guardado/i);
+    assert.deepEqual(await persistence.load(), beforeCancel);
+    assert.equal(elements.get("countOffers").textContent, countOffersBeforeCancel);
+    assert.equal(elements.get("results").innerHTML, resultsBeforeCancel);
+    assert.equal(elements.get("status").textContent, statusBeforeCancel);
+    assert.equal(elements.get("persistenceStatus").textContent, persistenceStatusBeforeCancel);
+
+    globalThis.confirm = (message) => {
+      confirmCalls.push(message);
+      return true;
+    };
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalls.length, 2);
+    const afterConfirm = await persistence.load();
+    assert.equal(afterConfirm.revision, beforeCancel.revision + 1);
+    assert.equal(afterConfirm.offers.length, 4);
+    assert.equal(elements.get("countOffers").textContent, 4);
+    assert.match(elements.get("status").textContent, /demostración ficticio cargado/i);
+    assert.doesNotMatch(elements.get("results").innerHTML, /Producto guardado/);
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("clear serializes with concurrent CSV import and sample demo load without losing new data", async () => {
+  let deleteStartedResolve;
+  const deleteStarted = new Promise((resolve) => { deleteStartedResolve = resolve; });
+  let releaseDelete;
+  let holdNextDelete = false;
+  const indexedDB = memoryIndexedDB({
+    beforeDelete: () => {
+      if (!holdNextDelete) return undefined;
+      holdNextDelete = false;
+      deleteStartedResolve();
+      return new Promise((resolve) => { releaseDelete = resolve; });
+    },
+  });
+  const { elements, document } = createElements();
+  const originalConfirm = globalThis.confirm;
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?clear-race-ui-test");
+    const seedFile = { name: "inicial.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nInicial,15,EUR,0,Tienda I,https://example.test/i\n").buffer };
+    await elements.get("csv").listeners.change({ target: { files: [seedFile], value: "selected" } });
+
+    const persistence = createCatalogPersistence(indexedDB);
+    assert.equal((await persistence.load()).offers.length, 1);
+
+    // Hold clear() in flight, then enqueue a CSV import while delete is pending.
+    holdNextDelete = true;
+    const clearPromise = elements.get("clearBtn").onclick();
+    await deleteStarted;
+
+    const afterClearFile = { name: "posterior.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nPosterior,25,EUR,0,Tienda P,https://example.test/p\n").buffer };
+    const importPromise = elements.get("csv").listeners.change({ target: { files: [afterClearFile], value: "selected" } });
+    // Release delete after the import has been queued.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    releaseDelete();
+    await Promise.all([clearPromise, importPromise]);
+
+    const afterClearAndImport = await persistence.load();
+    assert.equal(afterClearAndImport.revision, 1);
+    assert.equal(afterClearAndImport.offers.length, 1);
+    assert.equal(afterClearAndImport.offers[0].title, "Posterior");
+    assert.equal(elements.get("countOffers").textContent, 1);
+    assert.match(elements.get("results").innerHTML, /Posterior/);
+
+    // Repeat with sampleBtn queued behind an in-flight clear().
+    holdNextDelete = true;
+    const deleteStarted2 = new Promise((resolve) => { deleteStartedResolve = resolve; });
+    const clearPromise2 = elements.get("clearBtn").onclick();
+    await deleteStarted2;
+
+    const confirmCalls = [];
+    globalThis.confirm = (message) => {
+      confirmCalls.push(message);
+      return true;
+    };
+    const samplePromise = elements.get("sampleBtn").onclick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    releaseDelete();
+    await Promise.all([clearPromise2, samplePromise]);
+
+    const afterClearAndSample = await persistence.load();
+    assert.equal(confirmCalls.length, 0);
+    assert.equal(afterClearAndSample.revision, 1);
+    assert.equal(afterClearAndSample.offers.length, 4);
+    assert.equal(elements.get("countOffers").textContent, 4);
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("initial load reports recovered history/metadata when no offers are present", async () => {
+  const indexedDB = memoryIndexedDB();
+  const persistence = createCatalogPersistence(indexedDB);
+  await persistence.save({
+    offers: [],
+    catalogItems: [{ catalogItemId: "item:retired", currentObservationId: "obs:1", status: "retired" }],
+    priceObservations: [{ observationId: "obs:1", productPrice: 99, shippingQuotes: [] }],
+    catalogImports: [{ importId: "imp:1", feedMode: "full" }],
+    identityConflicts: [],
+  }, { expectedRevision: 0 });
+
+  const { elements, document } = createElements();
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?history-only-ui-test");
+    const statusText = await waitForPersistenceReady(elements);
+    assert.match(statusText, /Historial o metadatos recuperados.*sin ofertas activas/i);
+    assert.doesNotMatch(statusText, /está preparado/i);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("sample demo refuses to overwrite local data when initial load fails", async () => {
+  const indexedDB = memoryIndexedDB();
+  indexedDB.records.set("current", {
+    key: "current",
+    snapshot: {
+      schemaVersion: 1,
+      revision: 2,
+      savedAt: "2026-12-21T10:00:00.000Z",
+      offers: [{ productKey: "product:protegido", title: "Protegido", store: "Tienda", price: 10, currency: "EUR", shipping: 0 }],
+      catalogItems: [],
+      priceObservations: [],
+      catalogImports: [],
+      identityConflicts: [],
+    },
+  });
+  const storedBefore = structuredClone(indexedDB.records.get("current"));
+  const { elements, document } = createElements();
+  const originalConfirm = globalThis.confirm;
+  let confirmCalled = false;
+  globalThis.confirm = () => {
+    confirmCalled = true;
+    return true;
+  };
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?load-failure-sample-guard-test");
+    const initialStatus = await waitForPersistenceReady(elements);
+    assert.match(initialStatus, /No se pudo recuperar el catálogo local/i);
+
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalled, false);
+    assert.equal(elements.get("countOffers").textContent, 0);
+    assert.match(elements.get("persistenceStatus").textContent, /No se puede cargar la demo/i);
+    assert.match(elements.get("status").textContent, /proteger el catálogo local/i);
+    assert.deepEqual(indexedDB.records.get("current"), storedBefore);
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("empty CSV with headers only does not modify catalogImports, memory, or IndexedDB", async () => {
+  const indexedDB = memoryIndexedDB();
+  const { elements, document } = createElements();
+  const originalConfirm = globalThis.confirm;
+  let confirmCalls = 0;
+  globalThis.confirm = () => {
+    confirmCalls += 1;
+    return true;
+  };
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?empty-csv-no-mutation-test");
+    await waitForPersistenceReady(elements);
+
+    const emptyFile = { name: "vacio.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,store\n").buffer };
+    await elements.get("csv").listeners.change({ target: { files: [emptyFile], value: "selected" } });
+
+    assert.equal(elements.get("status").textContent, "El CSV no contiene filas de datos.");
+    assert.equal(elements.get("countOffers").textContent, 0);
+    const persistence = createCatalogPersistence(indexedDB);
+    assert.deepEqual(await persistence.load(), {
+      schemaVersion: 1,
+      revision: 0,
+      savedAt: null,
+      offers: [],
+      catalogItems: [],
+      priceObservations: [],
+      catalogImports: [],
+      identityConflicts: [],
+    });
+
+    // If catalogImports had been mutated in memory, sampleBtn would ask for confirmation.
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalls, 0);
+    assert.equal(elements.get("countOffers").textContent, 4);
+    assert.equal((await persistence.load()).catalogImports.length, 1);
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("successful subsequent save clears catalogLoadFailed after a transient initial load failure", async () => {
+  const indexedDB = memoryIndexedDB({ failFirstOpen: true });
+  const { elements, document } = createElements();
+  const originalConfirm = globalThis.confirm;
+  let confirmCalls = 0;
+  globalThis.confirm = () => {
+    confirmCalls += 1;
+    return true;
+  };
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?transient-load-recovery-test");
+    const initialStatus = await waitForPersistenceReady(elements);
+    assert.match(initialStatus, /No se pudo recuperar el catálogo local/i);
+
+    // Blocked while recovery has not succeeded yet.
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalls, 0);
+    assert.match(elements.get("persistenceStatus").textContent, /No se puede cargar la demo/i);
+
+    // Importing a valid CSV opens the empty DB and saves cleanly, resetting catalogLoadFailed.
+    const file = { name: "recuperado.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nRecuperado,12,EUR,0,Tienda R,https://example.test/r\n").buffer };
+    await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+    const persistence = createCatalogPersistence(indexedDB);
+    assert.equal((await persistence.load()).revision, 1);
+    assert.match(elements.get("persistenceStatus").textContent, /guardados en este navegador/i);
+
+    // Demo load is no longer blocked by the old transient failure; it asks confirmation normally.
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalls, 1);
+    const afterDemo = await persistence.load();
+    assert.equal(afterDemo.revision, 2);
+    assert.equal(afterDemo.offers.length, 4);
+    assert.match(elements.get("status").textContent, /guardado en este navegador/i);
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("sample demo status clearly warns when IndexedDB save fails due to a stale-tab conflict", async () => {
+  const indexedDB = memoryIndexedDB();
+  const { elements, document } = createElements();
+  const originalConfirm = globalThis.confirm;
+  globalThis.confirm = () => true;
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?sample-conflict-message-test");
+    const file = { name: "base.csv", arrayBuffer: async () => new TextEncoder().encode("title,price,currency,shipping,store,url\nBase,10,EUR,0,Tienda B,https://example.test/b\n").buffer };
+    await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+
+    const persistence = createCatalogPersistence(indexedDB);
+    const saved = await persistence.load();
+    await persistence.save({
+      ...saved,
+      offers: [{ productKey: "product:remoto", store: "Otra", title: "Remoto", price: 5, currency: "EUR", shipping: 0 }],
+    }, { expectedRevision: saved.revision });
+
+    await elements.get("sampleBtn").onclick();
+    assert.match(elements.get("status").textContent, /solo en esta sesión; no se pudo guardar/i);
+    assert.match(elements.get("persistenceStatus").textContent, /Otra pestaña modificó el catálogo/);
+    assert.match(elements.get("persistenceStatus").textContent, /no guardados/i);
+    const persisted = await persistence.load();
+    assert.equal(persisted.revision, 2);
+    assert.equal(persisted.offers[0].title, "Remoto");
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("successful clear resets catalogLoadFailed after a transient initial load failure on an empty DB", async () => {
+  const indexedDB = memoryIndexedDB({ failFirstOpen: true });
+  const { elements, document } = createElements();
+  const originalConfirm = globalThis.confirm;
+  let confirmCalls = 0;
+  globalThis.confirm = () => {
+    confirmCalls += 1;
+    return true;
+  };
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?transient-load-clear-recovery-test");
+    const initialStatus = await waitForPersistenceReady(elements);
+    assert.match(initialStatus, /No se pudo recuperar el catálogo local/i);
+
+    // Demo stays blocked while IndexedDB recovery has not succeeded.
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalls, 0);
+    assert.match(elements.get("persistenceStatus").textContent, /No se puede cargar la demo/i);
+
+    // Clearing the empty accessible DB succeeds and clears catalogLoadFailed.
+    await elements.get("clearBtn").onclick();
+    assert.match(elements.get("persistenceStatus").textContent, /eliminados de este navegador/i);
+
+    // Demo now loads and saves cleanly without needing confirmation (DB is empty).
+    await elements.get("sampleBtn").onclick();
+    assert.equal(confirmCalls, 0);
+    const persistence = createCatalogPersistence(indexedDB);
+    const afterDemo = await persistence.load();
+    assert.equal(afterDemo.revision, 1);
+    assert.equal(afterDemo.offers.length, 4);
+    assert.match(elements.get("status").textContent, /guardado en este navegador/i);
+  } finally {
+    if (originalConfirm === undefined) delete globalThis.confirm;
+    else globalThis.confirm = originalConfirm;
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
 });
