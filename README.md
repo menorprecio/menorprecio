@@ -36,12 +36,21 @@ El importador devuelve un DTO con `schemaVersion: 1`. Las ofertas mantienen los 
 - Se detectan filas repetidas por identidad de artículo externo, por URL o por clave de oferta. Al reimportar el mismo ámbito e ID se sustituye su valor anterior, de modo que la importación es idempotente y admite actualizaciones.
 - Filas inválidas se omiten con el número y motivo para poder revisar el catálogo.
 
+## Observaciones de precios y envío
+
+Cada importación aceptada añade un `PriceObservation` inmutable, con el precio, disponibilidad, hora de observación, fecha indicada por la fuente y sus `ShippingQuote`. El `CatalogItem.currentObservationId` solo avanza si la observación entrante es más reciente: se compara primero la fecha de origen cuando ambas están disponibles; si ambas faltan, se usa la hora de importación. Una observación antigua se conserva en el historial sin hacer retroceder la oferta vigente.
+
+Cada `ShippingQuote` conserva importe, moneda, destino, método y compra mínima. Si el CSV declara condiciones, el importe queda en la cita con sus condiciones, pero la oferta plana conserva el envío como no calculable porque la interfaz actual no selecciona destino ni método. Un importe de envío desconocido permanece `null`; solo un cero explícito crea una cita gratuita.
+
+El historial vive en memoria durante la sesión de la página. GitHub Pages no ofrece almacenamiento persistente para este modelo y una recarga lo vacía; la base de datos, el backend y las actualizaciones automáticas quedan para fases posteriores.
+
 ## Estructura
 
 - `js/catalog/csv.js`: lectura CSV UTF-8 estricta con BOM, comillas escapadas y delimitadores coma, punto y coma, tabulador o barra vertical.
 - `js/catalog/normalize.js`: importes, GTIN, moneda, envío, disponibilidad, URL, fecha e identidad de producto.
 - `js/catalog/adapters.js`: detección de red y mapeo de encabezados a campos canónicos.
 - `js/catalog/identity.js`: claves deterministas de producto, tienda, artículo externo y oferta.
+- `js/catalog/history.js`: observaciones inmutables de precio, citas de envío y selección de observación vigente.
 - `js/catalog/schema.js`: contrato versionado de los DTO de importación.
 - `js/catalog/importer.js`: validación, deduplicación e importación idempotente.
 - `js/app.js`: conexión con la interfaz existente.

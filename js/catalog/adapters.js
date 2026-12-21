@@ -8,6 +8,9 @@ const COMMON = {
   gtin: ["gtin", "ean", "eangtIN", "upc", "isbn", "barcode"],
   price: ["price", "searchprice", "saleprice", "currentprice", "productprice"],
   shipping: ["shipping", "shippingcost", "shippingcosteur", "delcost", "deliverycost", "deliverycharge", "shippingprice"],
+  shippingDestination: ["shippingdestination", "shipdestination", "deliverydestination"],
+  shippingMethod: ["shippingmethod", "deliverymethod"],
+  shippingMinimumPurchase: ["shippingminimumpurchase", "minimumpurchaseamount", "minimumorderamount"],
   availability: ["availability", "instock", "stockstatus", "stock", "quantity", "stockquantity"],
   image: ["image", "imageurl", "image_url", "imgurl", "merchantimageurl", "largeimage", "productimage", "productimageurl"],
   store: ["store", "merchant", "merchantname", "advertiser", "advertisername", "programname", "shop", "shopname"],
@@ -74,6 +77,8 @@ export function mapCatalogRow(row, source) {
     variant: String(variant).trim(), variantDetails: String(variantDetails).trim(),
     capacity: String(fieldValue(row, "capacity", source)).trim(), color: String(fieldValue(row, "color", source)).trim(),
     price: fieldValue(row, "price", source), shipping: fieldValue(row, "shipping", source),
+    shippingDestination: fieldValue(row, "shippingDestination", source), shippingMethod: fieldValue(row, "shippingMethod", source),
+    shippingMinimumPurchase: fieldValue(row, "shippingMinimumPurchase", source),
     availability: fieldValue(row, "availability", source), image: fieldValue(row, "image", source), store: fieldValue(row, "store", source),
     url: fieldValue(row, "url", source), updatedAt: fieldValue(row, "updatedAt", source), currency: fieldValue(row, "currency", source),
   };

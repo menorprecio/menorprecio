@@ -4,6 +4,8 @@ import { formatEuro, groupOffersByProduct, offerTotal, parseAmount, sortOffersBy
 import { decodeCSVBuffer } from "./catalog/csv.js";
 
 let offers = [];
+let catalogItems = [];
+let priceObservations = [];
 const $ = (id) => document.getElementById(id);
 const money = formatEuro;
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -65,6 +67,8 @@ function reportImport(result, label) {
     setStatus("El CSV no contiene filas de datos.", true);
     return;
   }
+  catalogItems = result.catalogItems ?? catalogItems;
+  priceObservations = result.priceObservations ?? priceObservations;
   offers = mergeOffers(offers, result.offers);
   render($("q").value);
   const parts = [`${result.offers.length} ofertas válidas de ${label}`];
@@ -89,7 +93,7 @@ function reportImport(result, label) {
 $("csv").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
-  try { reportImport(importCatalogCSV(decodeCSVBuffer(await file.arrayBuffer()), { existing: offers, defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }), file.name); }
+  try { reportImport(importCatalogCSV(decodeCSVBuffer(await file.arrayBuffer()), { existing: offers, existingCatalogItems: catalogItems, existingPriceObservations: priceObservations, defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }), file.name); }
   catch (error) { setStatus(`No se pudo importar el CSV: ${error.message}`, true); }
   event.target.value = "";
 });
@@ -97,10 +101,12 @@ $("csv").addEventListener("change", async (event) => {
 $("sampleBtn").onclick = () => {
   const result = importCatalogRows(DEMO_ROWS, { source: "generic" });
   offers = result.offers;
+  catalogItems = result.catalogItems;
+  priceObservations = result.priceObservations;
   render($("q").value);
   setStatus("Catálogo de demostración ficticio cargado. No contiene precios ni comercios reales.");
 };
-$("clearBtn").onclick = () => { offers = []; render(); setStatus("Catálogo vacío."); };
+$("clearBtn").onclick = () => { offers = []; catalogItems = []; priceObservations = []; render(); setStatus("Catálogo vacío."); };
 function search() {
   const query = $("q").value.trim();
   render(query);

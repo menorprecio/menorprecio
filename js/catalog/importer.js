@@ -2,6 +2,7 @@ import { parseCSV } from "./csv.js";
 import { detectSource, mapCatalogRow } from "./adapters.js";
 import { createCatalogImportDTO } from "./schema.js";
 import { canonicalCatalogItemKey, canonicalOfferIdentity, canonicalProductKey, canonicalStoreKey, createVerifiedStoreAliasResolver, incompatibleProductFields } from "./identity.js";
+import { recordCatalogObservations } from "./history.js";
 import { groupOffersByProduct, normalizeAvailability, normalizeCurrency, normalizeDate, normalizeGTIN, normalizeShipping, normalizeUrl, parseAmount } from "./normalize.js";
 
 export const IMPORTER_SOURCES = Object.freeze(["auto", "generic", "awin", "tradedoubler", "admitad"]);
@@ -38,6 +39,11 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback, 
   const url = normalizeUrl(mapped.url);
   const image = normalizeUrl(mapped.image);
   const shipping = normalizeShipping(mapped.shipping);
+  const shippingDestination = String(mapped.shippingDestination ?? "").trim();
+  const shippingMethod = String(mapped.shippingMethod ?? "").trim();
+  const shippingMinimumRaw = String(mapped.shippingMinimumPurchase ?? "").trim();
+  const shippingMinimumPurchaseAmount = shippingMinimumRaw ? parseAmount(shippingMinimumRaw) : null;
+  const shippingConditional = Boolean(shippingDestination || shippingMethod || shippingMinimumRaw);
   const offer = {
     source,
     sourceProductId: String(mapped.sourceProductId ?? "").trim(),
@@ -53,8 +59,13 @@ function canonicalOffer(row, source, rowNumber, defaultCurrency, storeFallback, 
     color: mapped.color,
     price,
     currency,
-    shipping: shipping.amount,
-    shippingStatus: shipping.status,
+    shipping: shippingConditional ? null : shipping.amount,
+    shippingQuoteAmount: shipping.amount,
+    shippingStatus: shippingConditional ? "conditional" : shipping.status,
+    shippingDestination: shippingDestination || null,
+    shippingMethod: shippingMethod || null,
+    shippingMinimumPurchaseAmount: shippingMinimumPurchaseAmount !== null && shippingMinimumPurchaseAmount >= 0 ? shippingMinimumPurchaseAmount : null,
+    shippingConditional,
     availability: normalizeAvailability(mapped.availability),
     image,
     store,
@@ -84,7 +95,7 @@ export function mergeOffers(existing, incoming) {
   return [...merged.values()];
 }
 
-export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [] } = {}) {
+export function importCatalogRows(rows, { source = "generic", existing = [], headers = [], defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [], existingCatalogItems = [], existingPriceObservations = [], observedAt = new Date().toISOString(), observationIdFactory } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const inferredHeaders = headers.length ? headers : [...new Set(rows.flatMap((row) => Object.keys(row)))];
@@ -120,13 +131,14 @@ export function importCatalogRows(rows, { source = "generic", existing = [], hea
   const previous = new Set(existing.map(offerIdentity));
   duplicates += accepted.filter((offer) => previous.has(offerIdentity(offer))).length;
   const grouping = groupOffersByProduct([...existing, ...accepted]);
-  return createCatalogImportDTO({ source: selectedSource, offers: accepted, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved, identityConflicts });
+  const history = recordCatalogObservations(accepted, { existingCatalogItems, existingPriceObservations, existingOffers: existing, observedAt, observationIdFactory });
+  return createCatalogImportDTO({ source: selectedSource, offers: history.offers, rejected, duplicates, discrepancies: grouping.discrepancies, unresolved: grouping.unresolved, identityConflicts, catalogItems: history.catalogItems, priceObservations: history.priceObservations, newObservations: history.newObservations });
 }
 
-export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [] } = {}) {
+export function importCatalogCSV(text, { source = "auto", existing = [], delimiter = null, defaultCurrency = "", storeFallback = "", sourceProgramId = "", sourceCatalogId = "", verifiedStoreAliases = [], existingCatalogItems = [], existingPriceObservations = [], observedAt = new Date().toISOString(), observationIdFactory } = {}) {
   if (!IMPORTER_SOURCES.includes(source)) throw new Error(`Adaptador desconocido: ${source}`);
   if (defaultCurrency && defaultCurrency !== "EUR") throw new Error("MenorPrecio solo admite EUR como moneda predeterminada.");
   const parsed = parseCSV(text, delimiter);
   if (!parsed.headers.length) return createCatalogImportDTO({ source: source === "auto" ? "generic" : source, delimiter: parsed.delimiter });
-  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, verifiedStoreAliases }), delimiter: parsed.delimiter };
+  return { ...importCatalogRows(parsed.rows, { source, existing, headers: parsed.headers, defaultCurrency, storeFallback, sourceProgramId, sourceCatalogId, verifiedStoreAliases, existingCatalogItems, existingPriceObservations, observedAt, observationIdFactory }), delimiter: parsed.delimiter };
 }

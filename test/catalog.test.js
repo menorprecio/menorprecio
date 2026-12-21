@@ -4,6 +4,7 @@ import { access, readFile } from "node:fs/promises";
 import { importCatalogCSV, mergeOffers, offerIdentity } from "../js/catalog/importer.js";
 import { IMPORT_DTO_SCHEMA_VERSION } from "../js/catalog/schema.js";
 import { canonicalCatalogItemKey, canonicalProductKey, canonicalStoreKey, createVerifiedStoreAliasResolver } from "../js/catalog/identity.js";
+import { createShippingQuote, HISTORY_SCHEMA_VERSION } from "../js/catalog/history.js";
 import { formatEuro, groupOffersByProduct, normalizeAvailability, normalizeGTIN, normalizeShipping, offerTotal, parseAmount, productKey, sortOffersByTotal } from "../js/catalog/normalize.js";
 import { decodeCSVBuffer, parseCSV } from "../js/catalog/csv.js";
 
@@ -22,6 +23,8 @@ test("versioned import DTO keeps the legacy contract for all four importer sourc
     assert.equal(result.source, expectedSource);
     assert.equal(result.schemaVersion, IMPORT_DTO_SCHEMA_VERSION);
     assert.ok(result.offers.length > 0);
+    assert.equal(result.priceObservations.length, result.offers.length);
+    assert.equal(result.catalogItems.length, result.offers.length);
     for (const offer of result.offers) {
       assert.equal(offer.schemaVersion, IMPORT_DTO_SCHEMA_VERSION);
       assert.equal(typeof offer.source, "string");
@@ -124,6 +127,146 @@ test("incompatible product under the same scoped external ID is recorded and doe
   const merged = mergeOffers(previous.offers, incoming.offers);
   assert.equal(merged.length, 1);
   assert.equal(merged[0].capacity, "128 GB");
+});
+
+test("imports append immutable price observations and point CatalogItem at the current observation", () => {
+  const result = importCatalogCSV("id,title,price,currency,shipping,store,url\nitem-1,Producto ficticio,19.90,EUR,3,Comercio ficticio,https://shop.example.test/p\n", {
+    source: "generic",
+    observedAt: "2026-03-01T10:00:00Z",
+    observationIdFactory: () => "observation-1",
+  });
+  assert.equal(result.priceObservations.length, 1);
+  assert.equal(result.newObservations.length, 1);
+  assert.equal(result.priceObservations[0].schemaVersion, HISTORY_SCHEMA_VERSION);
+  assert.equal(result.priceObservations[0].catalogItemId, result.catalogItems[0].catalogItemId);
+  assert.equal(result.catalogItems[0].currentObservationId, "observation-1");
+  assert.equal(result.offers[0].currentObservationId, "observation-1");
+  assert.equal(result.offers[0].price, 19.9);
+  assert.equal(Object.isFrozen(result.priceObservations[0]), true);
+  assert.equal(Object.isFrozen(result.priceObservations[0].shippingQuotes), true);
+  assert.equal(Object.isFrozen(result.priceObservations[0].shippingQuotes[0]), true);
+  assert.throws(() => { result.priceObservations[0].productPrice = 99; }, TypeError);
+});
+
+test("older source updates remain in history but cannot move the current CatalogItem pointer backwards", () => {
+  const csv = (price, updatedAt) => `id,title,price,currency,shipping,store,url,updated_at\nitem-1,Producto ficticio,${price},EUR,2,Comercio ficticio,https://shop.example.test/p,${updatedAt}\n`;
+  const options = { source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-1" };
+  const newer = importCatalogCSV(csv("20", "2026-04-02T10:00:00Z"), {
+    ...options,
+    observedAt: "2026-04-03T10:00:00Z",
+    observationIdFactory: () => "observation-newer",
+  });
+  const stale = importCatalogCSV(csv("15", "2026-04-01T10:00:00Z"), {
+    ...options,
+    existing: newer.offers,
+    existingCatalogItems: newer.catalogItems,
+    existingPriceObservations: newer.priceObservations,
+    observedAt: "2026-04-04T10:00:00Z",
+    observationIdFactory: () => "observation-stale",
+  });
+  assert.equal(stale.priceObservations.length, 2);
+  assert.equal(stale.newObservations.length, 1);
+  assert.equal(stale.catalogItems[0].currentObservationId, "observation-newer");
+  assert.equal(stale.offers[0].currentObservationId, "observation-newer");
+  assert.equal(stale.offers[0].price, 20);
+
+  const fresher = importCatalogCSV(csv("21", "2026-04-05T10:00:00Z"), {
+    ...options,
+    existing: stale.offers,
+    existingCatalogItems: stale.catalogItems,
+    existingPriceObservations: stale.priceObservations,
+    observedAt: "2026-04-06T10:00:00Z",
+    observationIdFactory: () => "observation-fresher",
+  });
+  assert.equal(fresher.catalogItems[0].currentObservationId, "observation-fresher");
+  assert.equal(fresher.offers[0].price, 21);
+});
+
+test("existing current offers retain stale protection when callers omit the separate history arrays", () => {
+  const csv = (price, date) => `id,title,price,currency,shipping,store,url,updated_at\nitem-1,Producto ficticio,${price},EUR,2,Comercio ficticio,https://shop.example.test/p,${date}\n`;
+  const options = { source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-1" };
+  const current = importCatalogCSV(csv("20", "2026-04-02T10:00:00Z"), {
+    ...options,
+    observedAt: "2026-04-03T10:00:00Z",
+    observationIdFactory: () => "current-observation",
+  });
+  const stale = importCatalogCSV(csv("15", "2026-04-01T10:00:00Z"), {
+    ...options,
+    existing: current.offers,
+    observedAt: "2026-04-04T10:00:00Z",
+    observationIdFactory: () => "stale-observation",
+  });
+  assert.equal(stale.catalogItems[0].currentObservationId, "current-observation");
+  assert.equal(stale.offers[0].price, 20);
+});
+
+test("import time is used only when both source dates are absent; unknown incoming dates cannot replace a known current date", () => {
+  const csv = (updatedAt = "") => `id,title,price,currency,shipping,store,url${updatedAt ? ",updated_at" : ""}\nitem-1,Producto ficticio,20,EUR,2,Comercio ficticio,https://shop.example.test/p${updatedAt ? `,${updatedAt}` : ""}\n`;
+  const options = { source: "generic", sourceProgramId: "program-1", sourceCatalogId: "catalog-1" };
+  const first = importCatalogCSV(csv(), { ...options, observedAt: "2026-03-01T10:00:00Z", observationIdFactory: () => "ingested-1" });
+  const next = importCatalogCSV(csv(), {
+    ...options,
+    existing: first.offers,
+    existingCatalogItems: first.catalogItems,
+    existingPriceObservations: first.priceObservations,
+    observedAt: "2026-03-02T10:00:00Z",
+    observationIdFactory: () => "ingested-2",
+  });
+  assert.equal(next.catalogItems[0].currentObservationId, "ingested-2");
+
+  const knownDate = importCatalogCSV(csv("2026-03-10T10:00:00Z"), {
+    ...options,
+    existing: next.offers,
+    existingCatalogItems: next.catalogItems,
+    existingPriceObservations: next.priceObservations,
+    observedAt: "2026-03-11T10:00:00Z",
+    observationIdFactory: () => "known-source-date",
+  });
+  const missingDate = importCatalogCSV(csv(), {
+    ...options,
+    existing: knownDate.offers,
+    existingCatalogItems: knownDate.catalogItems,
+    existingPriceObservations: knownDate.priceObservations,
+    observedAt: "2026-03-12T10:00:00Z",
+    observationIdFactory: () => "missing-source-date",
+  });
+  assert.equal(missingDate.priceObservations.length, 4);
+  assert.equal(missingDate.catalogItems[0].currentObservationId, "known-source-date");
+});
+
+test("shipping observations preserve destination, delivery method and purchase minimum without claiming a total", () => {
+  const csv = "title,price,currency,shipping,shipping_destination,shipping_method,shipping_minimum_purchase,store\n" +
+    "Producto condicionado,100,EUR,5,España,Entrega a domicilio,50,Comercio ficticio\n";
+  const result = importCatalogCSV(csv, { observedAt: "2026-03-01T10:00:00Z", observationIdFactory: () => "conditional-observation" });
+  const quote = result.priceObservations[0].shippingQuotes[0];
+  assert.equal(quote.amount, 5);
+  assert.equal(quote.status, "paid");
+  assert.equal(quote.destination, "España");
+  assert.equal(quote.deliveryMethod, "Entrega a domicilio");
+  assert.equal(quote.minimumPurchaseAmount, 50);
+  assert.equal(quote.isConditional, true);
+  assert.equal(result.offers[0].shipping, null);
+  assert.equal(offerTotal(result.offers[0]), null);
+
+  const unknown = createShippingQuote({ shippingQuoteId: "unknown-quote", amount: null, destination: "España" });
+  assert.equal(unknown.amount, null);
+  assert.equal(unknown.status, "unknown");
+  assert.equal(unknown.isConditional, true);
+  const explicitlyFree = createShippingQuote({ shippingQuoteId: "free-quote", amount: 0 });
+  assert.equal(explicitlyFree.amount, 0);
+  assert.equal(explicitlyFree.status, "free");
+  assert.equal(createShippingQuote({ shippingQuoteId: "blank-quote", amount: " " }).status, "unknown");
+});
+
+test("legacy flat shipping remains compatible while unknown shipping stays unknown in observations", () => {
+  const result = importCatalogCSV("title,price,currency,shipping,store\nProducto ficticio,10,EUR,,Comercio ficticio\n", {
+    observedAt: "2026-03-01T10:00:00Z",
+    observationIdFactory: () => "unknown-shipping-observation",
+  });
+  assert.equal(result.offers[0].shipping, null);
+  assert.equal(result.priceObservations[0].shippingQuotes[0].amount, null);
+  assert.equal(result.priceObservations[0].shippingQuotes[0].status, "unknown");
+  assert.equal(offerTotal(result.offers[0]), null);
 });
 
 test("CSV parser detects delimiters, BOM, quoted delimiters and escaped quotes", () => {
