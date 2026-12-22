@@ -1,0 +1,2450 @@
+{
+  "imports": {
+    "generico": {
+      "sourceOption": "generic",
+      "result": {
+        "schemaVersion": 1,
+        "source": "generic",
+        "offers": [
+          {
+            "source": "generic",
+            "sourceProductId": "demo-generic-001",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Teléfono Aurora 8 128 GB negro",
+            "brand": "Marca ficticia Norte",
+            "model": "Aurora 8 128 GB",
+            "gtin": "4006381333931",
+            "variant": "negro",
+            "variantDetails": "negro",
+            "capacity": "",
+            "color": "",
+            "price": 249.9,
+            "currency": "EUR",
+            "shipping": null,
+            "shippingQuoteAmount": null,
+            "shippingStatus": "unknown",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "unknown",
+            "image": "",
+            "store": "Comercio ficticio F",
+            "storeKey": "store:name:comercio ficticio f",
+            "url": "",
+            "updatedAt": "2026-01-15T00:00:00.000Z",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|variant:negro",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:4006381333931|model:aurora 8 128gb|variant:negro",
+            "currentObservationId": "characterization-observation-generico-1",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-generico",
+            "lastSeenImportId": "characterization-import-generico",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          },
+          {
+            "source": "generic",
+            "sourceProductId": "demo-generic-002",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Teléfono Aurora 8 256 GB blanco",
+            "brand": "Marca ficticia Norte",
+            "model": "Aurora 8 256 GB",
+            "gtin": "96385074",
+            "variant": "blanco",
+            "variantDetails": "blanco",
+            "capacity": "",
+            "color": "",
+            "price": 279.9,
+            "currency": "EUR",
+            "shipping": 0,
+            "shippingQuoteAmount": 0,
+            "shippingStatus": "free",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "in_stock",
+            "image": "",
+            "store": "Comercio ficticio F",
+            "storeKey": "store:name:comercio ficticio f",
+            "url": "",
+            "updatedAt": "2026-01-15T00:00:00.000Z",
+            "productKey": "gtin:96385074|model:aurora 8 256gb|variant:blanco",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:96385074|model:aurora 8 256gb|variant:blanco",
+            "currentObservationId": "characterization-observation-generico-2",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-generico",
+            "lastSeenImportId": "characterization-import-generico",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          }
+        ],
+        "rejected": [],
+        "duplicates": 0,
+        "discrepancies": [],
+        "unresolved": [],
+        "identityConflicts": [],
+        "catalogItems": [
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:4006381333931|model:aurora 8 128gb|variant:negro",
+            "catalogItemKey": "",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|variant:negro",
+            "storeKey": "store:name:comercio ficticio f",
+            "source": "generic",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "demo-generic-001",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-generico",
+            "lastSeenImportId": "characterization-import-generico",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-generico-1"
+          },
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:96385074|model:aurora 8 256gb|variant:blanco",
+            "catalogItemKey": "",
+            "productKey": "gtin:96385074|model:aurora 8 256gb|variant:blanco",
+            "storeKey": "store:name:comercio ficticio f",
+            "source": "generic",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "demo-generic-002",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-generico",
+            "lastSeenImportId": "characterization-import-generico",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-generico-2"
+          }
+        ],
+        "priceObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-generico-1",
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:4006381333931|model:aurora 8 128gb|variant:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "generic",
+            "sourceProductId": "demo-generic-001",
+            "importId": "characterization-import-generico",
+            "productPrice": 249.9,
+            "currency": "EUR",
+            "availability": "unknown",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-generico-1:shipping:0",
+                "amount": null,
+                "currency": "EUR",
+                "status": "unknown",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-generico-2",
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:96385074|model:aurora 8 256gb|variant:blanco",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "generic",
+            "sourceProductId": "demo-generic-002",
+            "importId": "characterization-import-generico",
+            "productPrice": 279.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-generico-2:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "newObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-generico-1",
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:4006381333931|model:aurora 8 128gb|variant:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "generic",
+            "sourceProductId": "demo-generic-001",
+            "importId": "characterization-import-generico",
+            "productPrice": 249.9,
+            "currency": "EUR",
+            "availability": "unknown",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-generico-1:shipping:0",
+                "amount": null,
+                "currency": "EUR",
+                "status": "unknown",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-generico-2",
+            "catalogItemId": "catalog-offer:v1:generic|store:name:comercio ficticio f|gtin:96385074|model:aurora 8 256gb|variant:blanco",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "generic",
+            "sourceProductId": "demo-generic-002",
+            "importId": "characterization-import-generico",
+            "productPrice": 279.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-generico-2:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "catalogImports": [
+          {
+            "schemaVersion": 1,
+            "importId": "characterization-import-generico",
+            "feedMode": "delta",
+            "source": "generic",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "startedAt": "2026-12-22T10:00:00.000Z",
+            "completedAt": "2026-12-22T10:00:01.000Z",
+            "rowsProcessed": 2,
+            "acceptedRows": 2,
+            "rejectionReasons": [],
+            "deletionInstructions": [],
+            "deletedItemIds": [],
+            "retiredCatalogItemIds": [],
+            "reconciliationStatus": "not_applicable",
+            "reconciliationReasons": []
+          }
+        ],
+        "importRecord": {
+          "schemaVersion": 1,
+          "importId": "characterization-import-generico",
+          "feedMode": "delta",
+          "source": "generic",
+          "sourceProgramId": "",
+          "sourceCatalogId": "",
+          "startedAt": "2026-12-22T10:00:00.000Z",
+          "completedAt": "2026-12-22T10:00:01.000Z",
+          "rowsProcessed": 2,
+          "acceptedRows": 2,
+          "rejectionReasons": [],
+          "deletionInstructions": [],
+          "deletedItemIds": [],
+          "retiredCatalogItemIds": [],
+          "reconciliationStatus": "not_applicable",
+          "reconciliationReasons": []
+        },
+        "reconciliation": {
+          "feedMode": "delta",
+          "status": "not_applicable",
+          "reasons": [],
+          "retiredCatalogItemIds": [],
+          "deletedItemIds": []
+        },
+        "delimiter": ","
+      }
+    },
+    "awin": {
+      "sourceOption": "auto",
+      "result": {
+        "schemaVersion": 1,
+        "source": "awin",
+        "offers": [
+          {
+            "source": "awin",
+            "sourceProductId": "demo-aw-001",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Teléfono Aurora 8 128 GB negro",
+            "brand": "Marca ficticia Norte",
+            "model": "Aurora 8 128 GB",
+            "gtin": "4006381333931",
+            "variant": "negro",
+            "variantDetails": "",
+            "capacity": "",
+            "color": "negro",
+            "price": 249.9,
+            "currency": "EUR",
+            "shipping": 0,
+            "shippingQuoteAmount": 0,
+            "shippingStatus": "free",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "in_stock",
+            "image": "",
+            "store": "Comercio ficticio A",
+            "storeKey": "store:name:comercio ficticio a",
+            "url": "",
+            "updatedAt": "2026-01-15T00:00:00.000Z",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio a|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "currentObservationId": "characterization-observation-awin-1",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-awin",
+            "lastSeenImportId": "characterization-import-awin",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          },
+          {
+            "source": "awin",
+            "sourceProductId": "demo-aw-002",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Teléfono Aurora 8 128 GB negro",
+            "brand": "Marca ficticia Norte",
+            "model": "Aurora 8 128 GB",
+            "gtin": "4006381333931",
+            "variant": "negro",
+            "variantDetails": "",
+            "capacity": "",
+            "color": "negro",
+            "price": 239.9,
+            "currency": "EUR",
+            "shipping": 4.99,
+            "shippingQuoteAmount": 4.99,
+            "shippingStatus": "paid",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "in_stock",
+            "image": "",
+            "store": "Comercio ficticio B",
+            "storeKey": "store:name:comercio ficticio b",
+            "url": "",
+            "updatedAt": "2026-01-15T00:00:00.000Z",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio b|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "currentObservationId": "characterization-observation-awin-2",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-awin",
+            "lastSeenImportId": "characterization-import-awin",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          },
+          {
+            "source": "awin",
+            "sourceProductId": "demo-aw-003",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Teléfono Aurora 8 128 GB negro",
+            "brand": "Marca ficticia Norte",
+            "model": "Aurora 8 128 GB",
+            "gtin": "4006381333931",
+            "variant": "negro",
+            "variantDetails": "",
+            "capacity": "",
+            "color": "negro",
+            "price": 229.9,
+            "currency": "EUR",
+            "shipping": null,
+            "shippingQuoteAmount": null,
+            "shippingStatus": "unknown",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "in_stock",
+            "image": "",
+            "store": "Comercio ficticio C",
+            "storeKey": "store:name:comercio ficticio c",
+            "url": "",
+            "updatedAt": "2026-01-15T00:00:00.000Z",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio c|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "currentObservationId": "characterization-observation-awin-3",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-awin",
+            "lastSeenImportId": "characterization-import-awin",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          }
+        ],
+        "rejected": [],
+        "duplicates": 0,
+        "discrepancies": [],
+        "unresolved": [],
+        "identityConflicts": [],
+        "catalogItems": [
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio a|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "storeKey": "store:name:comercio ficticio a",
+            "source": "awin",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "demo-aw-001",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-awin",
+            "lastSeenImportId": "characterization-import-awin",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-awin-1"
+          },
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio b|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "storeKey": "store:name:comercio ficticio b",
+            "source": "awin",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "demo-aw-002",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-awin",
+            "lastSeenImportId": "characterization-import-awin",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-awin-2"
+          },
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio c|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "storeKey": "store:name:comercio ficticio c",
+            "source": "awin",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "demo-aw-003",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-awin",
+            "lastSeenImportId": "characterization-import-awin",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-awin-3"
+          }
+        ],
+        "priceObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-awin-1",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio a|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "awin",
+            "sourceProductId": "demo-aw-001",
+            "importId": "characterization-import-awin",
+            "productPrice": 249.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-awin-1:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-awin-2",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio b|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "awin",
+            "sourceProductId": "demo-aw-002",
+            "importId": "characterization-import-awin",
+            "productPrice": 239.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-awin-2:shipping:0",
+                "amount": 4.99,
+                "currency": "EUR",
+                "status": "paid",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-awin-3",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio c|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "awin",
+            "sourceProductId": "demo-aw-003",
+            "importId": "characterization-import-awin",
+            "productPrice": 229.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-awin-3:shipping:0",
+                "amount": null,
+                "currency": "EUR",
+                "status": "unknown",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "newObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-awin-1",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio a|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "awin",
+            "sourceProductId": "demo-aw-001",
+            "importId": "characterization-import-awin",
+            "productPrice": 249.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-awin-1:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-awin-2",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio b|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "awin",
+            "sourceProductId": "demo-aw-002",
+            "importId": "characterization-import-awin",
+            "productPrice": 239.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-awin-2:shipping:0",
+                "amount": 4.99,
+                "currency": "EUR",
+                "status": "paid",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-awin-3",
+            "catalogItemId": "catalog-offer:v1:awin|store:name:comercio ficticio c|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "awin",
+            "sourceProductId": "demo-aw-003",
+            "importId": "characterization-import-awin",
+            "productPrice": 229.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-awin-3:shipping:0",
+                "amount": null,
+                "currency": "EUR",
+                "status": "unknown",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "catalogImports": [
+          {
+            "schemaVersion": 1,
+            "importId": "characterization-import-awin",
+            "feedMode": "delta",
+            "source": "awin",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "startedAt": "2026-12-22T10:00:00.000Z",
+            "completedAt": "2026-12-22T10:00:01.000Z",
+            "rowsProcessed": 3,
+            "acceptedRows": 3,
+            "rejectionReasons": [],
+            "deletionInstructions": [],
+            "deletedItemIds": [],
+            "retiredCatalogItemIds": [],
+            "reconciliationStatus": "not_applicable",
+            "reconciliationReasons": []
+          }
+        ],
+        "importRecord": {
+          "schemaVersion": 1,
+          "importId": "characterization-import-awin",
+          "feedMode": "delta",
+          "source": "awin",
+          "sourceProgramId": "",
+          "sourceCatalogId": "",
+          "startedAt": "2026-12-22T10:00:00.000Z",
+          "completedAt": "2026-12-22T10:00:01.000Z",
+          "rowsProcessed": 3,
+          "acceptedRows": 3,
+          "rejectionReasons": [],
+          "deletionInstructions": [],
+          "deletedItemIds": [],
+          "retiredCatalogItemIds": [],
+          "reconciliationStatus": "not_applicable",
+          "reconciliationReasons": []
+        },
+        "reconciliation": {
+          "feedMode": "delta",
+          "status": "not_applicable",
+          "reasons": [],
+          "retiredCatalogItemIds": [],
+          "deletedItemIds": []
+        },
+        "delimiter": ","
+      }
+    },
+    "tradedoubler": {
+      "sourceOption": "auto",
+      "result": {
+        "schemaVersion": 1,
+        "source": "tradedoubler",
+        "offers": [
+          {
+            "source": "tradedoubler",
+            "sourceProductId": "demo-td-001",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Teléfono Aurora 8 128 GB negro",
+            "brand": "Marca ficticia Norte",
+            "model": "Aurora 8 128 GB",
+            "gtin": "4006381333931",
+            "variant": "negro",
+            "variantDetails": "",
+            "capacity": "",
+            "color": "negro",
+            "price": 249.9,
+            "currency": "EUR",
+            "shipping": 0,
+            "shippingQuoteAmount": 0,
+            "shippingStatus": "free",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "in_stock",
+            "image": "",
+            "store": "Comercio ficticio D",
+            "storeKey": "store:name:comercio ficticio d",
+            "url": "",
+            "updatedAt": "2026-01-15T00:00:00.000Z",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio d|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "currentObservationId": "characterization-observation-tradedoubler-1",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-tradedoubler",
+            "lastSeenImportId": "characterization-import-tradedoubler",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          },
+          {
+            "source": "tradedoubler",
+            "sourceProductId": "demo-td-002",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Teléfono Aurora 8 128 GB negro",
+            "brand": "Marca ficticia Norte",
+            "model": "Aurora 8 128 GB",
+            "gtin": "4006381333931",
+            "variant": "negro",
+            "variantDetails": "",
+            "capacity": "",
+            "color": "negro",
+            "price": 239.9,
+            "currency": "EUR",
+            "shipping": 0,
+            "shippingQuoteAmount": 0,
+            "shippingStatus": "free",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "in_stock",
+            "image": "",
+            "store": "Comercio ficticio E",
+            "storeKey": "store:name:comercio ficticio e",
+            "url": "",
+            "updatedAt": "2026-01-15T00:00:00.000Z",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio e|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "currentObservationId": "characterization-observation-tradedoubler-2",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-tradedoubler",
+            "lastSeenImportId": "characterization-import-tradedoubler",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          }
+        ],
+        "rejected": [],
+        "duplicates": 0,
+        "discrepancies": [],
+        "unresolved": [],
+        "identityConflicts": [],
+        "catalogItems": [
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio d|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "storeKey": "store:name:comercio ficticio d",
+            "source": "tradedoubler",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "demo-td-001",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-tradedoubler",
+            "lastSeenImportId": "characterization-import-tradedoubler",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-tradedoubler-1"
+          },
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio e|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "catalogItemKey": "",
+            "productKey": "gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "storeKey": "store:name:comercio ficticio e",
+            "source": "tradedoubler",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "demo-td-002",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-tradedoubler",
+            "lastSeenImportId": "characterization-import-tradedoubler",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-tradedoubler-2"
+          }
+        ],
+        "priceObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-tradedoubler-1",
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio d|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "tradedoubler",
+            "sourceProductId": "demo-td-001",
+            "importId": "characterization-import-tradedoubler",
+            "productPrice": 249.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-tradedoubler-1:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-tradedoubler-2",
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio e|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "tradedoubler",
+            "sourceProductId": "demo-td-002",
+            "importId": "characterization-import-tradedoubler",
+            "productPrice": 239.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-tradedoubler-2:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "newObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-tradedoubler-1",
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio d|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "tradedoubler",
+            "sourceProductId": "demo-td-001",
+            "importId": "characterization-import-tradedoubler",
+            "productPrice": 249.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-tradedoubler-1:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          },
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-tradedoubler-2",
+            "catalogItemId": "catalog-offer:v1:tradedoubler|store:name:comercio ficticio e|gtin:4006381333931|model:aurora 8 128gb|color:negro",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": "2026-01-15T00:00:00.000Z",
+            "source": "tradedoubler",
+            "sourceProductId": "demo-td-002",
+            "importId": "characterization-import-tradedoubler",
+            "productPrice": 239.9,
+            "currency": "EUR",
+            "availability": "in_stock",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-tradedoubler-2:shipping:0",
+                "amount": 0,
+                "currency": "EUR",
+                "status": "free",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "catalogImports": [
+          {
+            "schemaVersion": 1,
+            "importId": "characterization-import-tradedoubler",
+            "feedMode": "delta",
+            "source": "tradedoubler",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "startedAt": "2026-12-22T10:00:00.000Z",
+            "completedAt": "2026-12-22T10:00:01.000Z",
+            "rowsProcessed": 2,
+            "acceptedRows": 2,
+            "rejectionReasons": [],
+            "deletionInstructions": [],
+            "deletedItemIds": [],
+            "retiredCatalogItemIds": [],
+            "reconciliationStatus": "not_applicable",
+            "reconciliationReasons": []
+          }
+        ],
+        "importRecord": {
+          "schemaVersion": 1,
+          "importId": "characterization-import-tradedoubler",
+          "feedMode": "delta",
+          "source": "tradedoubler",
+          "sourceProgramId": "",
+          "sourceCatalogId": "",
+          "startedAt": "2026-12-22T10:00:00.000Z",
+          "completedAt": "2026-12-22T10:00:01.000Z",
+          "rowsProcessed": 2,
+          "acceptedRows": 2,
+          "rejectionReasons": [],
+          "deletionInstructions": [],
+          "deletedItemIds": [],
+          "retiredCatalogItemIds": [],
+          "reconciliationStatus": "not_applicable",
+          "reconciliationReasons": []
+        },
+        "reconciliation": {
+          "feedMode": "delta",
+          "status": "not_applicable",
+          "reasons": [],
+          "retiredCatalogItemIds": [],
+          "deletedItemIds": []
+        },
+        "delimiter": ";"
+      }
+    },
+    "admitad": {
+      "sourceOption": "admitad",
+      "result": {
+        "schemaVersion": 1,
+        "source": "admitad",
+        "offers": [
+          {
+            "source": "admitad",
+            "sourceProductId": "adm-1",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "title": "Producto ficticio Admitad",
+            "brand": "",
+            "model": "",
+            "gtin": "",
+            "variant": "",
+            "variantDetails": "",
+            "capacity": "",
+            "color": "",
+            "price": 10,
+            "currency": "EUR",
+            "shipping": null,
+            "shippingQuoteAmount": null,
+            "shippingStatus": "unknown",
+            "shippingDestination": null,
+            "shippingMethod": null,
+            "shippingMinimumPurchaseAmount": null,
+            "shippingConditional": false,
+            "availability": "unknown",
+            "image": "",
+            "store": "Tienda ficticia Admitad",
+            "storeKey": "store:name:tienda ficticia admitad",
+            "url": "https://shop.example.test/adm-1",
+            "updatedAt": "",
+            "productKey": "text:|||producto ficticio admitad",
+            "catalogItemKey": "",
+            "catalogItemIdentityStatus": "provisional",
+            "catalogItemId": "catalog-offer:v1:admitad|store:name:tienda ficticia admitad|url:https://shop.example.test/adm-1",
+            "currentObservationId": "characterization-observation-admitad-1",
+            "catalogItemStatus": "active",
+            "firstSeenImportId": "characterization-import-admitad",
+            "lastSeenImportId": "characterization-import-admitad",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "schemaVersion": 1
+          }
+        ],
+        "rejected": [],
+        "duplicates": 0,
+        "discrepancies": [],
+        "unresolved": [],
+        "identityConflicts": [],
+        "catalogItems": [
+          {
+            "schemaVersion": 1,
+            "catalogItemId": "catalog-offer:v1:admitad|store:name:tienda ficticia admitad|url:https://shop.example.test/adm-1",
+            "catalogItemKey": "",
+            "productKey": "text:|||producto ficticio admitad",
+            "storeKey": "store:name:tienda ficticia admitad",
+            "source": "admitad",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "sourceProductId": "adm-1",
+            "status": "active",
+            "firstSeenImportId": "characterization-import-admitad",
+            "lastSeenImportId": "characterization-import-admitad",
+            "retiredAt": null,
+            "retiredByImportId": null,
+            "retirementReason": null,
+            "currentObservationId": "characterization-observation-admitad-1"
+          }
+        ],
+        "priceObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-admitad-1",
+            "catalogItemId": "catalog-offer:v1:admitad|store:name:tienda ficticia admitad|url:https://shop.example.test/adm-1",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": null,
+            "source": "admitad",
+            "sourceProductId": "adm-1",
+            "importId": "characterization-import-admitad",
+            "productPrice": 10,
+            "currency": "EUR",
+            "availability": "unknown",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-admitad-1:shipping:0",
+                "amount": null,
+                "currency": "EUR",
+                "status": "unknown",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "newObservations": [
+          {
+            "schemaVersion": 1,
+            "observationId": "characterization-observation-admitad-1",
+            "catalogItemId": "catalog-offer:v1:admitad|store:name:tienda ficticia admitad|url:https://shop.example.test/adm-1",
+            "observedAt": "2026-12-22T10:00:00.000Z",
+            "sourceUpdatedAt": null,
+            "source": "admitad",
+            "sourceProductId": "adm-1",
+            "importId": "characterization-import-admitad",
+            "productPrice": 10,
+            "currency": "EUR",
+            "availability": "unknown",
+            "shippingQuotes": [
+              {
+                "schemaVersion": 1,
+                "shippingQuoteId": "characterization-observation-admitad-1:shipping:0",
+                "amount": null,
+                "currency": "EUR",
+                "status": "unknown",
+                "destination": null,
+                "deliveryMethod": null,
+                "minimumPurchaseAmount": null,
+                "isConditional": false
+              }
+            ]
+          }
+        ],
+        "catalogImports": [
+          {
+            "schemaVersion": 1,
+            "importId": "characterization-import-admitad",
+            "feedMode": "delta",
+            "source": "admitad",
+            "sourceProgramId": "",
+            "sourceCatalogId": "",
+            "startedAt": "2026-12-22T10:00:00.000Z",
+            "completedAt": "2026-12-22T10:00:01.000Z",
+            "rowsProcessed": 1,
+            "acceptedRows": 1,
+            "rejectionReasons": [],
+            "deletionInstructions": [],
+            "deletedItemIds": [],
+            "retiredCatalogItemIds": [],
+            "reconciliationStatus": "not_applicable",
+            "reconciliationReasons": []
+          }
+        ],
+        "importRecord": {
+          "schemaVersion": 1,
+          "importId": "characterization-import-admitad",
+          "feedMode": "delta",
+          "source": "admitad",
+          "sourceProgramId": "",
+          "sourceCatalogId": "",
+          "startedAt": "2026-12-22T10:00:00.000Z",
+          "completedAt": "2026-12-22T10:00:01.000Z",
+          "rowsProcessed": 1,
+          "acceptedRows": 1,
+          "rejectionReasons": [],
+          "deletionInstructions": [],
+          "deletedItemIds": [],
+          "retiredCatalogItemIds": [],
+          "reconciliationStatus": "not_applicable",
+          "reconciliationReasons": []
+        },
+        "reconciliation": {
+          "feedMode": "delta",
+          "status": "not_applicable",
+          "reasons": [],
+          "retiredCatalogItemIds": [],
+          "deletedItemIds": []
+        },
+        "delimiter": ","
+      }
+    }
+  },
+  "diagnostics": {
+    "generico": {
+      "status": "compatible",
+      "statusLabel": "Compatible",
+      "encoding": "UTF-8 válido (decodificado localmente)",
+      "delimiter": ",",
+      "source": "generic",
+      "headers": [
+        {
+          "name": "ean",
+          "fields": [
+            "gtin"
+          ]
+        },
+        {
+          "name": "brand",
+          "fields": [
+            "brand"
+          ]
+        },
+        {
+          "name": "model",
+          "fields": [
+            "model"
+          ]
+        },
+        {
+          "name": "variant",
+          "fields": [
+            "variant"
+          ]
+        },
+        {
+          "name": "title",
+          "fields": [
+            "title"
+          ]
+        },
+        {
+          "name": "store",
+          "fields": [
+            "store"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "price"
+          ]
+        },
+        {
+          "name": "shipping",
+          "fields": [
+            "shipping"
+          ]
+        },
+        {
+          "name": "availability",
+          "fields": [
+            "availability"
+          ]
+        },
+        {
+          "name": "image",
+          "fields": [
+            "image"
+          ]
+        },
+        {
+          "name": "url",
+          "fields": [
+            "url"
+          ]
+        },
+        {
+          "name": "currency",
+          "fields": [
+            "currency"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "fields": [
+            "updatedAt"
+          ]
+        },
+        {
+          "name": "source_product_id",
+          "fields": [
+            "productId"
+          ]
+        }
+      ],
+      "recognizedHeaders": [
+        {
+          "name": "ean",
+          "fields": [
+            "GTIN/EAN"
+          ]
+        },
+        {
+          "name": "brand",
+          "fields": [
+            "marca"
+          ]
+        },
+        {
+          "name": "model",
+          "fields": [
+            "modelo"
+          ]
+        },
+        {
+          "name": "variant",
+          "fields": [
+            "variante"
+          ]
+        },
+        {
+          "name": "title",
+          "fields": [
+            "nombre del producto"
+          ]
+        },
+        {
+          "name": "store",
+          "fields": [
+            "tienda"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "precio"
+          ]
+        },
+        {
+          "name": "shipping",
+          "fields": [
+            "envío"
+          ]
+        },
+        {
+          "name": "availability",
+          "fields": [
+            "disponibilidad"
+          ]
+        },
+        {
+          "name": "image",
+          "fields": [
+            "imagen"
+          ]
+        },
+        {
+          "name": "url",
+          "fields": [
+            "URL de producto"
+          ]
+        },
+        {
+          "name": "currency",
+          "fields": [
+            "moneda"
+          ]
+        },
+        {
+          "name": "updated_at",
+          "fields": [
+            "fecha de actualización"
+          ]
+        },
+        {
+          "name": "source_product_id",
+          "fields": [
+            "ID externo"
+          ]
+        }
+      ],
+      "unknownHeaders": [],
+      "rowsProcessed": 2,
+      "validRows": 2,
+      "rowsWithErrors": 0,
+      "fields": {
+        "productId": {
+          "label": "ID externo",
+          "headers": [
+            "source_product_id"
+          ],
+          "presentRows": 0,
+          "totalRows": 2,
+          "present": false
+        },
+        "title": {
+          "label": "nombre del producto",
+          "headers": [
+            "title"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "brand": {
+          "label": "marca",
+          "headers": [
+            "brand"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "model": {
+          "label": "modelo",
+          "headers": [
+            "model"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "gtin": {
+          "label": "GTIN/EAN",
+          "headers": [
+            "ean"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "price": {
+          "label": "precio",
+          "headers": [
+            "price"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "currency": {
+          "label": "moneda",
+          "headers": [
+            "currency"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "shipping": {
+          "label": "envío",
+          "headers": [
+            "shipping"
+          ],
+          "presentRows": 1,
+          "totalRows": 2,
+          "present": true
+        },
+        "availability": {
+          "label": "disponibilidad",
+          "headers": [
+            "availability"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "image": {
+          "label": "imagen",
+          "headers": [
+            "image"
+          ],
+          "presentRows": 0,
+          "totalRows": 2,
+          "present": false
+        },
+        "store": {
+          "label": "tienda",
+          "headers": [
+            "store"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "url": {
+          "label": "URL de producto",
+          "headers": [
+            "url"
+          ],
+          "presentRows": 0,
+          "totalRows": 2,
+          "present": false
+        },
+        "updatedAt": {
+          "label": "fecha de actualización",
+          "headers": [
+            "updated_at"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "variant": {
+          "label": "variante",
+          "headers": [
+            "variant"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        }
+      },
+      "missingFields": [
+        {
+          "field": "productId",
+          "label": "ID externo",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "image",
+          "label": "imagen",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "url",
+          "label": "URL de producto",
+          "required": false,
+          "conditional": false
+        }
+      ],
+      "errors": [],
+      "warnings": [
+        {
+          "row": null,
+          "message": "No se detectaron valores para imagen; el importador lo dejaría ausente/desconocido."
+        },
+        {
+          "row": null,
+          "message": "No se detectaron valores para URL de producto; el importador lo dejaría ausente/desconocido."
+        }
+      ],
+      "adaptations": []
+    },
+    "awin": {
+      "status": "compatible",
+      "statusLabel": "Compatible",
+      "encoding": "UTF-8 válido (decodificado localmente)",
+      "delimiter": ",",
+      "source": "awin",
+      "headers": [
+        {
+          "name": "product_id",
+          "fields": [
+            "productId"
+          ]
+        },
+        {
+          "name": "product_name",
+          "fields": [
+            "title"
+          ]
+        },
+        {
+          "name": "brand",
+          "fields": [
+            "brand"
+          ]
+        },
+        {
+          "name": "model",
+          "fields": [
+            "model"
+          ]
+        },
+        {
+          "name": "ean",
+          "fields": [
+            "gtin"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "price"
+          ]
+        },
+        {
+          "name": "delcost",
+          "fields": [
+            "shipping"
+          ]
+        },
+        {
+          "name": "instock",
+          "fields": [
+            "availability"
+          ]
+        },
+        {
+          "name": "image_url",
+          "fields": [
+            "image"
+          ]
+        },
+        {
+          "name": "merchant_name",
+          "fields": [
+            "store"
+          ]
+        },
+        {
+          "name": "deep_link",
+          "fields": [
+            "url"
+          ]
+        },
+        {
+          "name": "currency",
+          "fields": [
+            "currency"
+          ]
+        },
+        {
+          "name": "modified",
+          "fields": [
+            "updatedAt"
+          ]
+        },
+        {
+          "name": "colour",
+          "fields": [
+            "variant",
+            "color"
+          ]
+        }
+      ],
+      "recognizedHeaders": [
+        {
+          "name": "product_id",
+          "fields": [
+            "ID externo"
+          ]
+        },
+        {
+          "name": "product_name",
+          "fields": [
+            "nombre del producto"
+          ]
+        },
+        {
+          "name": "brand",
+          "fields": [
+            "marca"
+          ]
+        },
+        {
+          "name": "model",
+          "fields": [
+            "modelo"
+          ]
+        },
+        {
+          "name": "ean",
+          "fields": [
+            "GTIN/EAN"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "precio"
+          ]
+        },
+        {
+          "name": "delcost",
+          "fields": [
+            "envío"
+          ]
+        },
+        {
+          "name": "instock",
+          "fields": [
+            "disponibilidad"
+          ]
+        },
+        {
+          "name": "image_url",
+          "fields": [
+            "imagen"
+          ]
+        },
+        {
+          "name": "merchant_name",
+          "fields": [
+            "tienda"
+          ]
+        },
+        {
+          "name": "deep_link",
+          "fields": [
+            "URL de producto"
+          ]
+        },
+        {
+          "name": "currency",
+          "fields": [
+            "moneda"
+          ]
+        },
+        {
+          "name": "modified",
+          "fields": [
+            "fecha de actualización"
+          ]
+        },
+        {
+          "name": "colour",
+          "fields": [
+            "variante",
+            "color"
+          ]
+        }
+      ],
+      "unknownHeaders": [],
+      "rowsProcessed": 3,
+      "validRows": 3,
+      "rowsWithErrors": 0,
+      "fields": {
+        "productId": {
+          "label": "ID externo",
+          "headers": [
+            "product_id"
+          ],
+          "presentRows": 0,
+          "totalRows": 3,
+          "present": false
+        },
+        "title": {
+          "label": "nombre del producto",
+          "headers": [
+            "product_name"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "brand": {
+          "label": "marca",
+          "headers": [
+            "brand"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "model": {
+          "label": "modelo",
+          "headers": [
+            "model"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "gtin": {
+          "label": "GTIN/EAN",
+          "headers": [
+            "ean"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "price": {
+          "label": "precio",
+          "headers": [
+            "price"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "currency": {
+          "label": "moneda",
+          "headers": [
+            "currency"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "shipping": {
+          "label": "envío",
+          "headers": [
+            "delcost"
+          ],
+          "presentRows": 2,
+          "totalRows": 3,
+          "present": true
+        },
+        "availability": {
+          "label": "disponibilidad",
+          "headers": [
+            "instock"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "image": {
+          "label": "imagen",
+          "headers": [
+            "image_url"
+          ],
+          "presentRows": 0,
+          "totalRows": 3,
+          "present": false
+        },
+        "store": {
+          "label": "tienda",
+          "headers": [
+            "merchant_name"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "url": {
+          "label": "URL de producto",
+          "headers": [
+            "deep_link"
+          ],
+          "presentRows": 0,
+          "totalRows": 3,
+          "present": false
+        },
+        "updatedAt": {
+          "label": "fecha de actualización",
+          "headers": [
+            "modified"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        },
+        "variant": {
+          "label": "variante",
+          "headers": [
+            "colour"
+          ],
+          "presentRows": 3,
+          "totalRows": 3,
+          "present": true
+        }
+      },
+      "missingFields": [
+        {
+          "field": "productId",
+          "label": "ID externo",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "image",
+          "label": "imagen",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "url",
+          "label": "URL de producto",
+          "required": false,
+          "conditional": false
+        }
+      ],
+      "errors": [],
+      "warnings": [
+        {
+          "row": null,
+          "message": "No se detectaron valores para imagen; el importador lo dejaría ausente/desconocido."
+        },
+        {
+          "row": null,
+          "message": "No se detectaron valores para URL de producto; el importador lo dejaría ausente/desconocido."
+        }
+      ],
+      "adaptations": []
+    },
+    "tradedoubler": {
+      "status": "compatible",
+      "statusLabel": "Compatible",
+      "encoding": "UTF-8 válido (decodificado localmente)",
+      "delimiter": ";",
+      "source": "tradedoubler",
+      "headers": [
+        {
+          "name": "id",
+          "fields": [
+            "productId"
+          ]
+        },
+        {
+          "name": "name",
+          "fields": [
+            "title"
+          ]
+        },
+        {
+          "name": "brand",
+          "fields": [
+            "brand"
+          ]
+        },
+        {
+          "name": "model",
+          "fields": [
+            "model"
+          ]
+        },
+        {
+          "name": "ean",
+          "fields": [
+            "gtin"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "price"
+          ]
+        },
+        {
+          "name": "shippingcost",
+          "fields": [
+            "shipping"
+          ]
+        },
+        {
+          "name": "availability",
+          "fields": [
+            "availability"
+          ]
+        },
+        {
+          "name": "imageurl",
+          "fields": [
+            "image"
+          ]
+        },
+        {
+          "name": "programname",
+          "fields": [
+            "store"
+          ]
+        },
+        {
+          "name": "producturl",
+          "fields": [
+            "url"
+          ]
+        },
+        {
+          "name": "currency",
+          "fields": [
+            "currency"
+          ]
+        },
+        {
+          "name": "modified",
+          "fields": [
+            "updatedAt"
+          ]
+        },
+        {
+          "name": "colour",
+          "fields": [
+            "variant",
+            "color"
+          ]
+        }
+      ],
+      "recognizedHeaders": [
+        {
+          "name": "id",
+          "fields": [
+            "ID externo"
+          ]
+        },
+        {
+          "name": "name",
+          "fields": [
+            "nombre del producto"
+          ]
+        },
+        {
+          "name": "brand",
+          "fields": [
+            "marca"
+          ]
+        },
+        {
+          "name": "model",
+          "fields": [
+            "modelo"
+          ]
+        },
+        {
+          "name": "ean",
+          "fields": [
+            "GTIN/EAN"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "precio"
+          ]
+        },
+        {
+          "name": "shippingcost",
+          "fields": [
+            "envío"
+          ]
+        },
+        {
+          "name": "availability",
+          "fields": [
+            "disponibilidad"
+          ]
+        },
+        {
+          "name": "imageurl",
+          "fields": [
+            "imagen"
+          ]
+        },
+        {
+          "name": "programname",
+          "fields": [
+            "tienda"
+          ]
+        },
+        {
+          "name": "producturl",
+          "fields": [
+            "URL de producto"
+          ]
+        },
+        {
+          "name": "currency",
+          "fields": [
+            "moneda"
+          ]
+        },
+        {
+          "name": "modified",
+          "fields": [
+            "fecha de actualización"
+          ]
+        },
+        {
+          "name": "colour",
+          "fields": [
+            "variante",
+            "color"
+          ]
+        }
+      ],
+      "unknownHeaders": [],
+      "rowsProcessed": 2,
+      "validRows": 2,
+      "rowsWithErrors": 0,
+      "fields": {
+        "productId": {
+          "label": "ID externo",
+          "headers": [
+            "id"
+          ],
+          "presentRows": 0,
+          "totalRows": 2,
+          "present": false
+        },
+        "title": {
+          "label": "nombre del producto",
+          "headers": [
+            "name"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "brand": {
+          "label": "marca",
+          "headers": [
+            "brand"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "model": {
+          "label": "modelo",
+          "headers": [
+            "model"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "gtin": {
+          "label": "GTIN/EAN",
+          "headers": [
+            "ean"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "price": {
+          "label": "precio",
+          "headers": [
+            "price"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "currency": {
+          "label": "moneda",
+          "headers": [
+            "currency"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "shipping": {
+          "label": "envío",
+          "headers": [
+            "shippingcost"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "availability": {
+          "label": "disponibilidad",
+          "headers": [
+            "availability"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "image": {
+          "label": "imagen",
+          "headers": [
+            "imageurl"
+          ],
+          "presentRows": 0,
+          "totalRows": 2,
+          "present": false
+        },
+        "store": {
+          "label": "tienda",
+          "headers": [
+            "programname"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "url": {
+          "label": "URL de producto",
+          "headers": [
+            "producturl"
+          ],
+          "presentRows": 0,
+          "totalRows": 2,
+          "present": false
+        },
+        "updatedAt": {
+          "label": "fecha de actualización",
+          "headers": [
+            "modified"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        },
+        "variant": {
+          "label": "variante",
+          "headers": [
+            "colour"
+          ],
+          "presentRows": 2,
+          "totalRows": 2,
+          "present": true
+        }
+      },
+      "missingFields": [
+        {
+          "field": "productId",
+          "label": "ID externo",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "image",
+          "label": "imagen",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "url",
+          "label": "URL de producto",
+          "required": false,
+          "conditional": false
+        }
+      ],
+      "errors": [],
+      "warnings": [
+        {
+          "row": null,
+          "message": "No se detectaron valores para imagen; el importador lo dejaría ausente/desconocido."
+        },
+        {
+          "row": null,
+          "message": "No se detectaron valores para URL de producto; el importador lo dejaría ausente/desconocido."
+        }
+      ],
+      "adaptations": []
+    },
+    "admitad": {
+      "status": "compatible",
+      "statusLabel": "Compatible",
+      "encoding": "UTF-8 válido (decodificado localmente)",
+      "delimiter": ",",
+      "source": "admitad",
+      "headers": [
+        {
+          "name": "offer_id",
+          "fields": [
+            "productId"
+          ]
+        },
+        {
+          "name": "name",
+          "fields": [
+            "title"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "price"
+          ]
+        },
+        {
+          "name": "currencyid",
+          "fields": [
+            "currency"
+          ]
+        },
+        {
+          "name": "url",
+          "fields": [
+            "url"
+          ]
+        },
+        {
+          "name": "store",
+          "fields": [
+            "store"
+          ]
+        }
+      ],
+      "recognizedHeaders": [
+        {
+          "name": "offer_id",
+          "fields": [
+            "ID externo"
+          ]
+        },
+        {
+          "name": "name",
+          "fields": [
+            "nombre del producto"
+          ]
+        },
+        {
+          "name": "price",
+          "fields": [
+            "precio"
+          ]
+        },
+        {
+          "name": "currencyid",
+          "fields": [
+            "moneda"
+          ]
+        },
+        {
+          "name": "url",
+          "fields": [
+            "URL de producto"
+          ]
+        },
+        {
+          "name": "store",
+          "fields": [
+            "tienda"
+          ]
+        }
+      ],
+      "unknownHeaders": [],
+      "rowsProcessed": 1,
+      "validRows": 1,
+      "rowsWithErrors": 0,
+      "fields": {
+        "productId": {
+          "label": "ID externo",
+          "headers": [
+            "offer_id"
+          ],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "title": {
+          "label": "nombre del producto",
+          "headers": [
+            "name"
+          ],
+          "presentRows": 1,
+          "totalRows": 1,
+          "present": true
+        },
+        "brand": {
+          "label": "marca",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "model": {
+          "label": "modelo",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "gtin": {
+          "label": "GTIN/EAN",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "price": {
+          "label": "precio",
+          "headers": [
+            "price"
+          ],
+          "presentRows": 1,
+          "totalRows": 1,
+          "present": true
+        },
+        "currency": {
+          "label": "moneda",
+          "headers": [
+            "currencyid"
+          ],
+          "presentRows": 1,
+          "totalRows": 1,
+          "present": true
+        },
+        "shipping": {
+          "label": "envío",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "availability": {
+          "label": "disponibilidad",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "image": {
+          "label": "imagen",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "store": {
+          "label": "tienda",
+          "headers": [
+            "store"
+          ],
+          "presentRows": 1,
+          "totalRows": 1,
+          "present": true
+        },
+        "url": {
+          "label": "URL de producto",
+          "headers": [
+            "url"
+          ],
+          "presentRows": 1,
+          "totalRows": 1,
+          "present": true
+        },
+        "updatedAt": {
+          "label": "fecha de actualización",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        },
+        "variant": {
+          "label": "variante",
+          "headers": [],
+          "presentRows": 0,
+          "totalRows": 1,
+          "present": false
+        }
+      },
+      "missingFields": [
+        {
+          "field": "productId",
+          "label": "ID externo",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "brand",
+          "label": "marca",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "model",
+          "label": "modelo",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "gtin",
+          "label": "GTIN/EAN",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "shipping",
+          "label": "envío",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "availability",
+          "label": "disponibilidad",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "image",
+          "label": "imagen",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "updatedAt",
+          "label": "fecha de actualización",
+          "required": false,
+          "conditional": false
+        },
+        {
+          "field": "variant",
+          "label": "variante",
+          "required": false,
+          "conditional": false
+        }
+      ],
+      "errors": [],
+      "warnings": [
+        {
+          "row": null,
+          "message": "No se detectaron valores para envío; el importador lo dejaría ausente/desconocido."
+        },
+        {
+          "row": null,
+          "message": "No se detectaron valores para GTIN/EAN; el importador lo dejaría ausente/desconocido."
+        },
+        {
+          "row": null,
+          "message": "No se detectaron valores para disponibilidad; el importador lo dejaría ausente/desconocido."
+        },
+        {
+          "row": null,
+          "message": "No se detectaron valores para imagen; el importador lo dejaría ausente/desconocido."
+        }
+      ],
+      "adaptations": []
+    }
+  }
+}

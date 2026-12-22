@@ -56,6 +56,21 @@ export function incompatibleProductFields(left, right) {
   return [...gtinConflict, ...productFacetConflicts(left, right)];
 }
 
+export const IDENTITY_CONFLICT_REASON = "conflicto de identidad con un registro anterior; se conservó la identidad anterior";
+
+/**
+ * Finds an incompatible earlier offer under the same scoped external product ID.
+ * Existing catalog offers take precedence, then offers already accepted in the file.
+ */
+export function findIdentityConflict(offer, { existing = [], accepted = [] } = {}) {
+  if (!offer?.catalogItemKey) return null;
+  const previous = existing.find((candidate) => candidate.catalogItemKey === offer.catalogItemKey)
+    || accepted.find((candidate) => candidate.catalogItemKey === offer.catalogItemKey);
+  if (!previous) return null;
+  const fields = incompatibleProductFields(previous, offer);
+  return fields.length ? { previous, fields, reason: IDENTITY_CONFLICT_REASON } : null;
+}
+
 /** Offer merge identity. Existing source/URL/product fallbacks remain in place. */
 export function canonicalOfferIdentity(offer) {
   const storeKey = offer.storeKey || canonicalStoreKey(offer.store);

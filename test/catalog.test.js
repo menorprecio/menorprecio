@@ -264,7 +264,8 @@ test("incompatible product under the same scoped external ID is recorded and doe
   assert.equal(incoming.offers.length, 0);
   assert.equal(incoming.identityConflicts.length, 1);
   assert.ok(incoming.identityConflicts[0].fields.includes("capacity"));
-  assert.match(incoming.rejected[0], /conflicto de identidad/);
+  assert.equal(incoming.rejected[0], "fila 2: conflicto de identidad con un registro anterior; se conservó la identidad anterior");
+  assert.equal(incoming.rejected[0].includes("item-42"), false);
   const merged = mergeOffers(previous.offers, incoming.offers);
   assert.equal(merged.length, 1);
   assert.equal(merged[0].capacity, "128 GB");
@@ -458,6 +459,9 @@ test("empty, invalid and unexpectedly reduced full snapshots never retire catalo
   assert.equal(unverified.reconciliation.status, "blocked");
   assert.ok(unverified.reconciliation.reasons.some((reason) => /confirmar la integridad/.test(reason)));
   assert.equal(unverified.reconciliation.retiredCatalogItemIds.length, 0);
+  assert.equal(unverified.offers.length, 0);
+  assert.equal(unverified.newObservations.length, 0);
+  assert.equal(unverified.priceObservations.length, initial.priceObservations.length);
   const empty = importCatalogCSV("", {
     ...base,
     snapshotIntegrity: { complete: true },
@@ -507,6 +511,10 @@ test("empty, invalid and unexpectedly reduced full snapshots never retire catalo
   assert.equal(partiallyRejected.reconciliation.status, "blocked");
   assert.ok(partiallyRejected.reconciliation.reasons.some((reason) => /filas rechazadas/.test(reason)));
   assert.equal(partiallyRejected.reconciliation.retiredCatalogItemIds.length, 0);
+  assert.equal(partiallyRejected.offers.length, 0);
+  assert.equal(partiallyRejected.newObservations.length, 0);
+  assert.equal(partiallyRejected.priceObservations.length, initial.priceObservations.length);
+  assert.equal(partiallyRejected.catalogItems.find((item) => item.sourceProductId === "item-1").lastSeenImportId, initial.catalogItems.find((item) => item.sourceProductId === "item-1").lastSeenImportId);
 
   const wrongCount = importCatalogCSV(csv("item-1"), {
     ...base,

@@ -116,7 +116,8 @@ export function createPriceObservation({ observationId, catalogItemId, offer, ob
   });
 }
 
-function itemIdForOffer(offer) {
+/** Stable canonical item ID for an offer before or after observations are recorded. */
+export function catalogItemIdForOffer(offer) {
   return offer.catalogItemKey || `catalog-offer:v1:${canonicalOfferIdentity(offer)}`;
 }
 
@@ -174,7 +175,7 @@ export function recordCatalogObservations(offers, {
 
   for (const offer of existingOffers) {
     if (!offer.currentObservationId) continue;
-    const catalogItemId = itemIdForOffer(offer);
+    const catalogItemId = catalogItemIdForOffer(offer);
     if (!itemById.has(catalogItemId)) {
       if (!observationById.has(offer.currentObservationId)) {
         observationById.set(offer.currentObservationId, createPriceObservation({
@@ -208,7 +209,7 @@ export function recordCatalogObservations(offers, {
 
   const appended = [];
   const currentOffers = offers.map((offer) => {
-    const catalogItemId = itemIdForOffer(offer);
+    const catalogItemId = catalogItemIdForOffer(offer);
     let item = itemById.get(catalogItemId);
     let currentObservation = item ? observationById.get(item.currentObservationId) : null;
     const observationId = observationIdFactory();

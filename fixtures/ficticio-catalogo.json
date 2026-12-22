@@ -1,0 +1,28 @@
+[
+  {
+    "id": "demo-json-001",
+    "name": "Teléfono Aurora 8 128 GB negro",
+    "brand": "Marca ficticia Norte",
+    "model": "Aurora 8 128 GB",
+    "gtin": "4006381333931",
+    "price": { "amount": 249.90, "currency": "EUR" },
+    "shipping": 0,
+    "availability": "in_stock",
+    "store": "Comercio ficticio J",
+    "url": "https://shop.example.test/json/001",
+    "updated_at": "2026-01-15"
+  },
+  {
+    "id": "demo-json-002",
+    "name": "Teléfono Aurora 8 256 GB blanco",
+    "brand": "Marca ficticia Norte",
+    "model": "Aurora 8 256 GB",
+    "gtin": "96385074",
+    "price": { "amount": 279.90, "currency": "EUR" },
+    "shipping": 4.99,
+    "availability": "in_stock",
+    "store": "Comercio ficticio J",
+    "url": "https://shop.example.test/json/002",
+    "updated_at": "2026-01-15"
+  }
+]

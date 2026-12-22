@@ -56,6 +56,8 @@ export const IMPORT_DTO_SCHEMA_VERSION = 1;
  * @property {object} [importRecord]
  * @property {object} [reconciliation]
  * @property {?string} delimiter
+ * @property {"csv"|"json"|"xml"} [format]
+ * @property {{id: string, version: number}} [profile]
  */
 
 /**
@@ -84,8 +86,8 @@ export function createNormalizedOfferDTO(offer) {
 }
 
 /** Creates the stable, versioned result envelope returned by catalog imports. */
-export function createCatalogImportDTO({ source, offers = [], rejected = [], duplicates = 0, discrepancies = [], unresolved = [], identityConflicts = [], catalogItems = [], priceObservations = [], newObservations = [], catalogImports = [], importRecord = undefined, reconciliation = undefined, delimiter = null }) {
-  return {
+export function createCatalogImportDTO({ source, offers = [], rejected = [], duplicates = 0, discrepancies = [], unresolved = [], identityConflicts = [], catalogItems = [], priceObservations = [], newObservations = [], catalogImports = [], importRecord = undefined, reconciliation = undefined, delimiter = null, format = undefined, profile = undefined }) {
+  const dto = {
     schemaVersion: IMPORT_DTO_SCHEMA_VERSION,
     source,
     offers: offers.map(createNormalizedOfferDTO),
@@ -102,4 +104,7 @@ export function createCatalogImportDTO({ source, offers = [], rejected = [], dup
     reconciliation,
     delimiter,
   };
+  if (format !== undefined) dto.format = format;
+  if (profile !== undefined) dto.profile = profile;
+  return dto;
 }

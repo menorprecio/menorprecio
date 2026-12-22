@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Catálogo ficticio para pruebas; no es un feed real ni reproduce un proveedor concreto. -->
+<catalogo>
+  <producto id="demo-xml-001">
+    <nombre>Teléfono Aurora 8 128 GB negro</nombre>
+    <marca>Marca ficticia Norte</marca>
+    <modelo>Aurora 8 128 GB</modelo>
+    <gtin>4006381333931</gtin>
+    <precio moneda="EUR">249.90</precio>
+    <envio>0</envio>
+    <disponibilidad>in_stock</disponibilidad>
+    <tienda>Comercio ficticio X</tienda>
+    <url>https://shop.example.test/xml/001</url>
+    <actualizado>2026-01-15</actualizado>
+  </producto>
+  <producto id="demo-xml-002">
+    <nombre>Teléfono Aurora 8 256 GB blanco</nombre>
+    <marca>Marca ficticia Norte</marca>
+    <modelo>Aurora 8 256 GB</modelo>
+    <gtin>96385074</gtin>
+    <precio moneda="EUR">279.90</precio>
+    <envio>4.99</envio>
+    <disponibilidad>in_stock</disponibilidad>
+    <tienda>Comercio ficticio X</tienda>
+    <url>https://shop.example.test/xml/002</url>
+    <actualizado>2026-01-15</actualizado>
+  </producto>
+</catalogo>
