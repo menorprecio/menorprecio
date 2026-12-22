@@ -928,6 +928,7 @@ test("professional pages exist, keep static relative links, and clearly label pe
   const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(home, /id="q"/);
   assert.match(home, /id="csv"/);
+  assert.match(home, /id="csvSource"[\s\S]*<option value="auto" selected>Automático<\/option>[\s\S]*<option value="awin">Awin<\/option>[\s\S]*<option value="generic">Genérico<\/option>/);
   assert.match(home, /id="currencyDefault"/);
   assert.match(home, /id="storeFallback"/);
   assert.match(home, /Solo euros/);
@@ -1000,6 +1001,10 @@ test("interface demo retains separate variants and does not rank unknown shippin
     assert.equal(elements.get("countOffers").textContent, 4);
     const html = elements.get("results").innerHTML;
     assert.equal((html.match(/<article class="product">/g) || []).length, 2);
+    assert.match(html, /Mejor total conocido/);
+    assert.match(html, /incluye envío/);
+    assert.match(html, /Modelo:/);
+    assert.match(await readFile(new URL("../index.html", import.meta.url), "utf8"), /Ordenadas por precio total conocido, de menor a mayor/);
     assert.ok(html.indexOf("244,89") < html.indexOf("249,90"));
     assert.match(html, /No calculable/);
     assert.match(html, /Desconocido/);
@@ -1046,6 +1051,68 @@ test("interface groups GTIN title differences and keeps incompatible variants se
     await elements.get("csv").listeners.change({ target: { files: [incompleteFile], value: "selected" } });
     assert.match(elements.get("status").textContent, /1 oferta con GTIN ambiguo separada/);
     assert.equal(elements.get("countProducts").textContent, 3);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("product card summary does not rank an offer when its shipping cost is unknown", async () => {
+  const { elements, document } = createElements();
+  globalThis.indexedDB = memoryIndexedDB();
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?unknown-shipping-card-ui-test");
+    const csv = "title,model,price,currency,store,shipping,image\nAurora de prueba,Aurora X,49.99,EUR,Tienda de prueba,,https://images.example.test/aurora.jpg\n";
+    const file = { name: "envio-desconocido.csv", arrayBuffer: async () => new TextEncoder().encode(csv).buffer };
+    await elements.get("csv").listeners.change({ target: { files: [file], value: "selected" } });
+    const html = elements.get("results").innerHTML;
+    assert.match(html, /Aurora de prueba/);
+    assert.match(html, /Modelo: Aurora X/);
+    assert.match(html, /product-thumb/);
+    assert.match(html, /49,99 €/);
+    assert.match(html, /Desconocido/);
+    assert.match(html, /No calculable/);
+    assert.match(html, /envío desconocido/);
+    assert.doesNotMatch(html, /Mejor total conocido|MENOR TOTAL/);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.indexedDB;
+  }
+});
+
+test("CSV source selector uses automatic by default and supports explicit Awin and generic profiles for import and diagnosis", async () => {
+  const { elements, document } = createElements();
+  const indexedDB = memoryIndexedDB();
+  globalThis.indexedDB = indexedDB;
+  globalThis.document = document;
+  try {
+    await import("../js/app.js?csv-source-profile-ui-test");
+    const csvSource = document.getElementById("csvSource");
+    csvSource.value = "auto";
+    const sourceCSV = "product_id,product_name,aw_deep_link,price,currency,merchant_name,delivery_cost,stock_status,merchant_image_url,ean\n" +
+      "auto-1,Producto Awin automático,https://shop.example.test/auto,10,EUR,Tienda Awin,2,in stock,https://images.example.test/auto.jpg,4006381333931\n";
+    const autoFile = { name: "auto.csv", arrayBuffer: async () => new TextEncoder().encode(sourceCSV).buffer };
+    await elements.get("csv").listeners.change({ target: { files: [autoFile], value: "selected" } });
+    assert.match(elements.get("status").textContent, /Adaptador: generic/);
+
+    csvSource.value = "awin";
+    const awinCSV = sourceCSV.replace("auto-1", "awin-1").replace("Producto Awin automático", "Producto Awin explícito");
+    const awinFile = { name: "awin.csv", arrayBuffer: async () => new TextEncoder().encode(awinCSV).buffer };
+    await elements.get("diagnosticCsv").listeners.change({ target: { files: [awinFile], value: "selected" } });
+    assert.match(elements.get("diagnosticReport").innerHTML, /Adaptador estimado: awin/);
+    await elements.get("csv").listeners.change({ target: { files: [awinFile], value: "selected" } });
+    assert.match(elements.get("status").textContent, /Adaptador: awin/);
+    assert.ok((await createCatalogPersistence(indexedDB).load()).offers.some((offer) => offer.source === "awin"));
+
+    csvSource.value = "generic";
+    const genericCSV = sourceCSV.replace("auto-1", "generic-1").replace("automático", "genérico explícito");
+    const genericFile = { name: "generic.csv", arrayBuffer: async () => new TextEncoder().encode(genericCSV).buffer };
+    await elements.get("csv").listeners.change({ target: { files: [genericFile], value: "selected" } });
+    assert.match(elements.get("status").textContent, /Adaptador: generic/);
+    const snapshot = await createCatalogPersistence(indexedDB).load();
+    assert.ok(snapshot.offers.some((offer) => offer.source === "generic"));
+    assert.ok(snapshot.offers.some((offer) => offer.source === "awin"));
   } finally {
     delete globalThis.document;
     delete globalThis.indexedDB;

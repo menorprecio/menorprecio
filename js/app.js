@@ -1,9 +1,8 @@
 import { DEMO_ROWS } from "./catalog/demo.js";
-import { importCatalogCSV, importCatalogRows, mergeOffers } from "./catalog/importer.js";
+import { importCatalogBuffer, importCatalogRows, mergeOffers } from "./catalog/importer.js";
 import { formatEuro, offerTotal, parseAmount } from "./catalog/normalize.js";
-import { decodeCSVBuffer } from "./catalog/csv.js";
 import { projectCatalogView } from "./catalog/view-model.js";
-import { diagnoseCatalogCSVBuffer } from "./catalog/diagnostics.js";
+import { diagnoseCatalogBuffer } from "./catalog/diagnostics.js";
 import { createCatalogPersistence } from "./catalog/persistence.js";
 
 let offers = [];
@@ -64,10 +63,16 @@ function render(query = "") {
       return `${currencyHeading}<article class="offer ${isBest ? "best" : ""}"><div class="seller"><div class="store">${escapeHtml(offer.store)}</div>${isBest ? `<span class="badge">MENOR TOTAL · ${escapeHtml(currency)}</span>` : ""}${availability(offer)}</div><div><span class="cell-label">Producto</span><span class="cell-value">${productLabel}</span></div><div><span class="cell-label">Envío</span><span class="cell-value">${shippingLabel}</span></div><div><span class="cell-label">Total</span><span class="${total === null ? "unknown" : "total"}">${total === null ? "No calculable" : money(total, currency)}</span></div><a class="buy ${link ? "" : "disabled"}" ${link ? `href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer"` : 'aria-disabled="true"'}>${link ? "Ver oferta ↗" : "Sin enlace"}</a></article>`;
     }).join("");
     const image = safeUrl(product.image);
-    const title = product.model || product.title;
+    const title = product.title || product.model;
+    const model = product.model && product.model !== title ? product.model : "";
+    const variantDetails = [product.capacity, product.color, product.variant].filter(Boolean);
+    const bestOffer = ordered.find((offer) => offerTotal(offer) !== null && card.bestByCurrency.get(offer.currency) === offer);
     const availabilityText = product.gtin ? `GTIN ${product.gtin}` : "Identidad por marca, modelo y variante";
     const conflictLabel = card.conflicts.length ? ` · ${card.conflicts.length} conflicto${card.conflicts.length === 1 ? "" : "s"} de identidad` : card.discrepancies.length ? " · Variantes con atributos incompatibles separadas" : "";
-    return `<article class="product"><div class="producthead"><div class="product-title">${image ? `<img class="product-thumb" src="${escapeHtml(image)}" alt="" loading="lazy">` : ""}<div><h3>${escapeHtml(product.brand ? `${product.brand} ` : "")}${escapeHtml(title)}</h3><div class="productmeta">${escapeHtml(availabilityText)} · ${escapeHtml(product.updatedAt ? new Date(product.updatedAt).toLocaleDateString("es-ES") : "Actualización no indicada")}${escapeHtml(conflictLabel)}</div></div></div><span class="counttag">${ordered.length} ${ordered.length === 1 ? "oferta" : "ofertas"}</span></div><div class="offers">${cards}</div></article>`;
+    const bestSummary = bestOffer
+      ? `<aside class="best-summary"><span>Mejor total conocido</span><strong>${money(offerTotal(bestOffer), bestOffer.currency)}</strong><small>incluye envío</small></aside>`
+      : '<aside class="best-summary best-summary-unknown"><span>Precio total</span><strong>No calculable</strong><small>envío desconocido</small></aside>';
+    return `<article class="product"><div class="producthead"><div class="product-title">${image ? `<img class="product-thumb" src="${escapeHtml(image)}" alt="" loading="lazy">` : '<span class="product-thumb product-thumb-empty" aria-hidden="true">◇</span>'}<div class="product-copy"><h3>${escapeHtml(product.brand ? `${product.brand} ` : "")}${escapeHtml(title)}</h3>${model ? `<div class="product-model">Modelo: ${escapeHtml(model)}</div>` : ""}${variantDetails.length ? `<div class="product-model">${escapeHtml(variantDetails.join(" · "))}</div>` : ""}<div class="productmeta">${escapeHtml(availabilityText)} · ${escapeHtml(product.updatedAt ? new Date(product.updatedAt).toLocaleDateString("es-ES") : "Actualización no indicada")}${escapeHtml(conflictLabel)}</div></div></div><div class="product-summary">${bestSummary}<span class="counttag">${ordered.length} ${ordered.length === 1 ? "oferta" : "ofertas"}</span></div></div><div class="offers">${cards}</div></article>`;
   }).join("");
 }
 
@@ -191,7 +196,7 @@ $("diagnosticCsv").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
   try {
-    renderDiagnostic(diagnoseCatalogCSVBuffer(await file.arrayBuffer(), { defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }));
+    renderDiagnostic(diagnoseCatalogBuffer(await file.arrayBuffer(), { format: "csv", source: $("csvSource").value || "auto", defaultCurrency: $("currencyDefault").value, storeFallback: $("storeFallback").value }));
   } catch (error) {
     renderDiagnostic({ status: "not_compatible", statusLabel: "No compatible", encoding: "no determinada", delimiter: null, source: "unknown", headers: [], recognizedHeaders: [], unknownHeaders: [], rowsProcessed: null, validRows: null, rowsWithErrors: null, fields: {}, missingFields: [], errors: [{ message: error.message }], warnings: [], adaptations: [] });
   }
@@ -207,7 +212,9 @@ $("csv").addEventListener("change", async (event) => {
     const storeFallback = $("storeFallback").value;
     await catalogReady;
     await enqueuePersistence(async () => {
-      const result = importCatalogCSV(decodeCSVBuffer(buffer), {
+      const result = importCatalogBuffer(buffer, {
+        format: "csv",
+        source: $("csvSource").value || "auto",
         existing: offers,
         existingCatalogItems: catalogItems,
         existingPriceObservations: priceObservations,
